@@ -1,0 +1,43 @@
+infrastructure/
+│
+├── bootstrap/
+│   ├── main.tf
+│   ├── variables.tf
+│   └── outputs.tf
+│
+├── modules/
+│   ├── networking/
+│   │   ├── main.tf
+│   │   ├── variables.tf
+│   │   └── outputs.tf
+│   │
+│   ├── compute/
+│   │   ├── main.tf
+│   │   ├── iam.tf
+│   │   ├── variables.tf
+│   │   └── outputs.tf
+│   │
+│   ├── storage/
+│   │   ├── main.tf
+│   │   ├── variables.tf
+│   │   └── outputs.tf
+│   │
+│   ├── identity/
+│   │   ├── main.tf
+│   │   ├── variables.tf
+│   │   └── outputs.tf
+│   │
+│   └── monitoring/
+│       ├── main.tf
+│       ├── variables.tf
+│       └── outputs.tf
+│
+└── environments/
+    └── demo/
+        ├── main.tf
+        ├── variables.tf
+        ├── outputs.tf
+        ├── providers.tf
+        ├── versions.tf
+        ├── backend.tf.example
+        └── terraform.tfvars.example

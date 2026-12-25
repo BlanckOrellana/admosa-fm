@@ -1,0 +1,67 @@
+application/
+│
+├── config/
+│   ├── settings/
+│   │   ├── base.py
+│   │   ├── local.py
+│   │   ├── test.py
+│   │   └── production.py
+│   ├── urls.py
+│   └── wsgi.py
+│
+├── accounts/
+│   ├── models.py
+│   ├── views.py
+│   ├── services.py
+│   ├── urls.py
+│   ├── forms.py
+│   ├── migrations/
+│   └── tests/
+│
+├── organization/
+│   ├── models.py
+│   ├── services.py
+│   ├── views.py
+│   ├── urls.py
+│   ├── forms.py
+│   ├── migrations/
+│   └── tests/
+│
+├── documents/
+│   ├── models.py
+│   ├── views.py
+│   ├── services.py
+│   ├── storage.py
+│   ├── urls.py
+│   ├── forms.py
+│   ├── migrations/
+│   └── tests/
+│
+├── audit/
+│   ├── models.py
+│   ├── services.py
+│   ├── views.py
+│   ├── urls.py
+│   ├── migrations/
+│   └── tests/
+│
+├── core/
+│   ├── authorization.py
+│   ├── middleware.py
+│   ├── logging.py
+│   ├── health.py
+│   ├── mixins.py
+│   ├── context_processors.py
+│   └── tests/
+│
+├── management/
+│   └── commands/
+│       └── seed_demo.py
+│
+├── templates/
+├── static/
+├── manage.py
+├── requirements.txt
+├── requirements-dev.txt
+├── pyproject.toml
+└── Dockerfile

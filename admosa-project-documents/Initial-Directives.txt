@@ -1,0 +1,5 @@
+- Review all four documents.
+- Identify contradictions, ambiguities and missing technical decisions.
+- Propose a repository structure.
+- Produce an implementation backlog broken into stages.
+- Wait for approval before provisioning AWS infrastructure.
