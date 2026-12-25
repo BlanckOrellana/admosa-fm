@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Users | ADMOSA{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Users</h1>
+  <a class="btn btn-primary" href="{% url 'accounts:user_create' %}">Create user</a>
+</div>
+
+<div class="card shadow-sm">
+  {% if users %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Email</th>
+            <th scope="col">Role</th>
+            <th scope="col">Home area</th>
+            <th scope="col">Managed areas</th>
+            <th scope="col">Active</th>
+            <th scope="col">Edit</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in users %}
+            <tr>
+              <td class="text-break">{{ row.email }}</td>
+              <td>{{ row.get_role_display }}</td>
+              <td>{% if row.area %}{{ row.area.name }}{% else %}None{% endif %}</td>
+              <td>
+                {% if row.role == "MANAGER" and row.managed_areas.all %}
+                  {% for assignment in row.managed_areas.all %}
+                    {{ assignment.area.name }}{% if not forloop.last %}, {% endif %}
+                  {% endfor %}
+                {% else %}
+                  None
+                {% endif %}
+              </td>
+              <td>
+                {% if row.is_active %}
+                  <span class="badge text-bg-success">Active</span>
+                {% else %}
+                  <span class="badge text-bg-secondary">Inactive</span>
+                {% endif %}
+              </td>
+              <td><a class="btn btn-sm btn-outline-primary" href="{% url 'accounts:user_edit' row.pk %}">Edit</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="card-body text-body-secondary">No users exist.</div>
+  {% endif %}
+  {% if page_obj.paginator.num_pages > 1 %}
+    <div class="card-footer">
+      <nav aria-label="User pagination">
+        <ul class="pagination justify-content-center mb-0">
+          <li class="page-item{% if not page_obj.has_previous %} disabled{% endif %}">
+            {% if page_obj.has_previous %}
+              <a class="page-link" href="{% querystring page=page_obj.previous_page_number %}">Previous</a>
+            {% else %}
+              <span class="page-link">Previous</span>
+            {% endif %}
+          </li>
+          <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+          <li class="page-item{% if not page_obj.has_next %} disabled{% endif %}">
+            {% if page_obj.has_next %}
+              <a class="page-link" href="{% querystring page=page_obj.next_page_number %}">Next</a>
+            {% else %}
+              <span class="page-link">Next</span>
+            {% endif %}
+          </li>
+        </ul>
+      </nav>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,104 @@
+name: Terraform
+
+on:
+  pull_request:
+    paths:
+      - "infrastructure/**"
+      - "deploy/**"
+      - "scripts/**"
+      - ".github/workflows/terraform.yml"
+  push:
+    branches: [main]
+    paths:
+      - "infrastructure/**"
+      - "deploy/**"
+      - "scripts/**"
+      - ".github/workflows/terraform.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Format and validate Terraform
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+          terraform_wrapper: false
+
+      - name: Terraform format check
+        run: terraform fmt -check -recursive infrastructure
+
+      - name: Validate bootstrap
+        working-directory: infrastructure/bootstrap
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+
+      - name: Validate demo environment
+        working-directory: infrastructure/environments/demo
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+
+  plan:
+    name: Planned infrastructure review (manual dispatch)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: infrastructure
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TF_IN_AUTOMATION: "true"
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      TF_VAR_aws_region: ${{ vars.AWS_REGION }}
+      TF_VAR_project_name: ${{ vars.PROJECT_NAME }}
+      TF_VAR_environment: ${{ vars.ENVIRONMENT }}
+      TF_VAR_domain: ${{ vars.PUBLIC_DOMAIN }}
+      TF_VAR_bucket_name: ${{ vars.DEPLOY_BUCKET_NAME }}
+      TF_VAR_github_repository: ${{ github.repository }}
+      TF_VAR_ssm_parameter_prefix: ${{ vars.SSM_PARAMETER_PREFIX }}
+      TF_VAR_instance_type: ${{ vars.INSTANCE_TYPE }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+          terraform_wrapper: false
+
+      - name: Assume Terraform plan role through GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.TERRAFORM_PLAN_ROLE_ARN }}
+          role-session-name: admosa-terraform-plan-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Terraform init with remote state
+        working-directory: infrastructure/environments/demo
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
+            -backend-config="key=admosa/demo/terraform.tfstate" \
+            -backend-config="region=${{ env.AWS_REGION }}" \
+            -backend-config="dynamodb_table=${{ vars.TF_STATE_LOCK_TABLE }}" \
+            -backend-config="encrypt=true"
+
+      - name: Terraform validate
+        working-directory: infrastructure/environments/demo
+        run: terraform validate
+
+      - name: Terraform plan
+        working-directory: infrastructure/environments/demo
+        run: terraform plan -input=false -lock-timeout=5m

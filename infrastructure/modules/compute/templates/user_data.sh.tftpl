@@ -1,0 +1,161 @@
+#!/bin/bash
+set -euo pipefail
+
+exec > >(tee -a /var/log/admosa-bootstrap.log) 2>&1
+
+export DEBIAN_FRONTEND=noninteractive
+APP_DIR="${app_dir}"
+DEPLOY_BUCKET="${deploy_bucket}"
+DEPLOY_PREFIX="${deploy_prefix}"
+AWS_REGION_VALUE="${aws_region}"
+
+apt-get update -y
+apt-get install -y --no-install-recommends \
+  ca-certificates curl gnupg cron awscli
+
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg \
+  | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+chmod a+r /etc/apt/keyrings/docker.gpg
+
+. /etc/os-release
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $VERSION_CODENAME stable" \
+  > /etc/apt/sources.list.d/docker.list
+
+apt-get update -y
+apt-get install -y --no-install-recommends \
+  docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+install -d -m 0755 /etc/docker
+cat > /etc/docker/daemon.json <<'DOCKER'
+{
+  "log-driver": "json-file",
+  "log-opts": {
+    "max-size": "10m",
+    "max-file": "3"
+  }
+}
+DOCKER
+systemctl enable --now docker
+timedatectl set-timezone UTC
+
+if ! systemctl list-unit-files | grep -q 'amazon-ssm-agent'; then
+  if command -v snap >/dev/null 2>&1; then
+    snap install amazon-ssm-agent --classic || true
+  fi
+fi
+if ! systemctl list-unit-files | grep -q 'amazon-ssm-agent'; then
+  curl -fsSL "https://s3.$AWS_REGION_VALUE.amazonaws.com/amazon-ssm-$AWS_REGION_VALUE/latest/debian_amd64/amazon-ssm-agent.deb" \
+    -o /tmp/amazon-ssm-agent.deb
+  dpkg -i /tmp/amazon-ssm-agent.deb || apt-get -f install -y
+fi
+systemctl enable --now amazon-ssm-agent || true
+
+install -d -m 0755 "$APP_DIR" "$APP_DIR/deploy" "$APP_DIR/deploy/scripts"
+aws s3 sync "s3://$DEPLOY_BUCKET/$DEPLOY_PREFIX/" "$APP_DIR/deploy/" \
+  --region "$AWS_REGION_VALUE" --only-show-errors
+chmod 0755 "$APP_DIR/deploy/scripts/"*.sh
+
+cat > "$APP_DIR/config.env" <<'CONFIG'
+AWS_REGION=${aws_region}
+S3_BUCKET_NAME=${deploy_bucket}
+DOMAIN=${domain}
+DJANGO_ALLOWED_HOSTS=${domain}
+DJANGO_CSRF_TRUSTED_ORIGINS=https://${domain}
+POSTGRES_DB=admosa
+POSTGRES_USER=admosa
+SSM_PARAMETER_PREFIX=${ssm_parameter_prefix}
+CLOUDWATCH_LOG_GROUP_APP=${web_log_group_name}
+CLOUDWATCH_LOG_GROUP_PROXY=${proxy_log_group_name}
+DJANGO_SECURE_HSTS_SECONDS=0
+CONFIG
+chmod 0644 "$APP_DIR/config.env"
+
+if curl -fsSL "https://s3.$AWS_REGION_VALUE.amazonaws.com/amazoncloudwatch-agent-$AWS_REGION_VALUE/ubuntu/amd64/latest/amazon-cloudwatch-agent.deb" \
+  -o /tmp/amazon-cloudwatch-agent.deb; then
+  if dpkg -i /tmp/amazon-cloudwatch-agent.deb; then
+    install -d -m 0755 /opt/aws/amazon-cloudwatch-agent/etc
+    cat > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json <<'CWAGENT'
+{
+  "agent": {
+    "metrics_collection_interval": 60,
+    "run_as_user": "root"
+  },
+  "metrics": {
+    "namespace": "${metric_namespace}",
+    "append_dimensions": {
+      "InstanceId": "$${aws:InstanceId}"
+    },
+    "metrics_collected": {
+      "disk": {
+        "measurement": [
+          {
+            "name": "used_percent",
+            "rename": "disk_used_percent",
+            "unit": "Percent"
+          }
+        ],
+        "resources": ["/"],
+        "drop_device": true
+      },
+      "mem": {
+        "measurement": [
+          {
+            "name": "mem_used_percent",
+            "unit": "Percent"
+          }
+        ]
+      }
+    }
+  },
+  "logs": {
+    "logs_collected": {
+      "files": {
+        "collect_list": [
+          {
+            "file_path": "/var/log/admosa-bootstrap.log",
+            "log_group_name": "${host_log_group_name}",
+            "log_stream_name": "{instance_id}-bootstrap"
+          },
+          {
+            "file_path": "/var/log/admosa-backup.log",
+            "log_group_name": "${host_log_group_name}",
+            "log_stream_name": "{instance_id}-backup"
+          }
+        ]
+      }
+    }
+  }
+}
+CWAGENT
+    /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+      -a fetch-config -m ec2 -s \
+      -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json \
+      || echo "warning: CloudWatch Agent configuration failed"
+  else
+    echo "warning: CloudWatch Agent installation failed"
+  fi
+else
+  echo "warning: CloudWatch Agent download failed"
+fi
+
+cat > /etc/cron.d/admosa-backup <<'CRON'
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+0 2 * * * root /opt/admosa/deploy/scripts/backup-db.sh >> /var/log/admosa-backup.log 2>&1
+CRON
+chmod 0644 /etc/cron.d/admosa-backup
+
+cat > /etc/logrotate.d/admosa-backup <<'LOGROTATE'
+/var/log/admosa-backup.log {
+  daily
+  rotate 14
+  compress
+  missingok
+  notifempty
+  copytruncate
+}
+LOGROTATE
+
+systemctl restart cron
+echo "ADMOSA bootstrap completed"

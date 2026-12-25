@@ -1,0 +1,72 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ADMOSA{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'app.css' %}">
+</head>
+<body class="d-flex flex-column min-vh-100">
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark" aria-label="Main navigation">
+    <div class="container">
+      <a class="navbar-brand" href="{% url 'core:home' %}">ADMOSA</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        {% if request.user.is_authenticated and request.user.is_active %}
+          <ul class="navbar-nav me-auto">
+            <li class="nav-item"><a class="nav-link" href="{% url 'documents:file_list' %}">Files</a></li>
+            {% if nav_can_upload %}
+              <li class="nav-item"><a class="nav-link" href="{% url 'documents:file_upload' %}">Upload</a></li>
+            {% endif %}
+            {% if nav_can_view_audit %}
+              <li class="nav-item"><a class="nav-link" href="{% url 'audit:audit_list' %}">Audit</a></li>
+            {% endif %}
+            {% if nav_can_manage_users %}
+              <li class="nav-item"><a class="nav-link" href="{% url 'accounts:user_list' %}">Users</a></li>
+            {% endif %}
+            {% if nav_can_manage_areas %}
+              <li class="nav-item"><a class="nav-link" href="{% url 'organization:area_list' %}">Areas</a></li>
+            {% endif %}
+          </ul>
+          <div class="d-flex align-items-center gap-3">
+            <span class="text-light small">
+              {{ request.user.email }}
+              <span class="badge text-bg-secondary ms-1">{{ request.user.get_role_display }}</span>
+            </span>
+            <form method="post" action="{% url 'accounts:logout' %}" class="mb-0">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-light btn-sm">Log out</button>
+            </form>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4 flex-grow-1">
+    {% if messages %}
+      <div aria-live="polite">
+        {% for message in messages %}
+          <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="border-top py-3 text-center text-body-secondary small">
+    ADMOSA document management
+  </footer>
+
+  <script src="{% static 'vendor/htmx/htmx.min.js' %}" defer></script>
+  <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}" defer></script>
+  <script src="{% static 'app.js' %}" defer></script>
+</body>
+</html>

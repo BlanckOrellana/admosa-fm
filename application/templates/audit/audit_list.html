@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Audit history | ADMOSA{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Audit history</h1>
+
+<form class="row g-2 mb-3" method="get" action="{% url 'audit:audit_list' %}"
+      hx-get="{% url 'audit:audit_list' %}" hx-target="#audit-results"
+      hx-swap="innerHTML" hx-push-url="true">
+  <div class="col-12 col-md-5">
+    <label class="form-label" for="audit-action">Action</label>
+    <select id="audit-action" name="action" class="form-select">
+      <option value="">All actions</option>
+      {% for value, label in action_choices %}
+        <option value="{{ value }}"{% if value == action %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-12 col-md-auto d-flex align-items-end">
+    <button class="btn btn-outline-primary" type="submit">Filter</button>
+  </div>
+</form>
+
+<section id="audit-results">
+  {% include "audit/_event_list.html" %}
+</section>
+{% endblock %}

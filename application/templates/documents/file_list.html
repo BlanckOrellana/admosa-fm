@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Files | ADMOSA{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Files</h1>
+  {% if nav_can_upload %}
+    <a class="btn btn-primary" href="{% url 'documents:file_upload' %}">Upload file</a>
+  {% endif %}
+</div>
+
+<form class="row g-2 mb-3" method="get" action="{% url 'documents:file_list' %}"
+      hx-get="{% url 'documents:file_list' %}" hx-target="#file-results"
+      hx-swap="innerHTML" hx-push-url="true" role="search">
+  <div class="col-12 col-md-8 col-lg-6">
+    <label class="visually-hidden" for="file-search">Search files by name</label>
+    <input id="file-search" class="form-control" type="search" name="q" value="{{ q }}"
+           placeholder="Search by filename" maxlength="255">
+  </div>
+  <div class="col-auto">
+    <button class="btn btn-outline-primary" type="submit">Search</button>
+  </div>
+</form>
+
+<section id="file-results">
+  {% include "documents/_file_list.html" %}
+</section>
+
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="deleteModalLabel">Delete file</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-1">Delete this file from your file list?</p>
+        <p class="fw-semibold mb-0" data-delete-filename></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <form method="post" action="{% url 'documents:file_list' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger">Delete</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

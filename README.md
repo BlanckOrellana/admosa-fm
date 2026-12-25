@@ -1,0 +1,246 @@
+# ADMOSA Secure File Management Platform
+
+A server-rendered Django application for role- and area-scoped file management. It provides email/password authentication, file upload, search, pagination, authorized streaming downloads, logical deletion, append-only audit history, and administrator-only user/area administration.
+
+The repository includes the application, automated tests, production container image, Docker Compose runtime, Terraform infrastructure, GitHub Actions CI/CD, and operational scripts.
+
+## Security and behavior highlights
+
+- **Server-side authorization on every request.** `core.authorization.AuthorizationService` is the policy layer; templates only reflect decisions and are never the security boundary.
+- **Current-state permissions.** Users, roles, areas, managed-area assignments, and active status are reloaded so changes apply on the next protected request.
+- **Four roles.** `STANDARD_USER`, `AREA_MANAGER`, `MANAGER`, and `ADMINISTRATOR` with the permission matrix in [admosa-project-documents/01-requirements.md](admosa-project-documents/01-requirements.md).
+- **File allowlist.** PDF, PNG, and JPEG up to 20 MB. Filename, extension, declared MIME type, size, and magic bytes are checked server-side.
+- **Private object storage.** File bytes live in a private, encrypted, versioned S3 bucket. Objects use backend-generated UUID keys; browser downloads stream through Django after authorization. No S3 URL or presigned URL reaches the browser.
+- **Logical deletion.** Deleting sets metadata only; S3 objects remain for the demo. Deleted files return the same generic 404 as nonexistent/out-of-scope file IDs.
+- **Append-only audit history.** Audit rows are protected by a PostgreSQL trigger against update/delete and include durable actor/file snapshots. Standard users and area managers cannot view audit history.
+- **Authentication controls.** Argon2id password hashing, database-backed sessions, Secure/HttpOnly/SameSite=Lax cookies in production, login session rotation, 8-hour sessions, and `django-axes` throttling (5 failures per 15 minutes per normalized email and source IP).
+- **Administration guards.** Administrators cannot change their own role or deactivate themselves; the last active administrator cannot be deactivated or demoted; active home-area users and area managers block area deactivation.
+- **Operational controls.** Unauthenticated `/healthz` checks Django, PostgreSQL, and S3; structured JSON logs and request IDs go to stdout; CloudWatch receives container, proxy, bootstrap, and backup logs.
+
+## Architecture at a glance
+
+```text
+Internet
+  │  TCP 80 / 443
+  ▼
+Caddy container (TLS, HTTP→HTTPS, request-size cap)
+  │ private Docker network
+  ▼
+Django + Gunicorn + WhiteNoise (non-root, read-only container)
+  │                         │
+  │ SQL                     │ HTTPS via EC2 instance role
+  ▼                         ▼
+PostgreSQL container     Private S3 bucket
+  │
+  └── persistent EBS-backed Docker volume
+
+EC2 single host: Docker Compose, CloudWatch Agent, SSM Agent, daily backup cron
+Terraform: VPC, public subnet, security group, EIP, EC2, S3, ECR, IAM/OIDC,
+           CloudWatch log groups and alarms, SSM-managed instance
+CI/CD: GitHub Actions → checks/tests/scan → OIDC → ECR → SSM → smoke test
+```
+
+The single-instance demo is intentionally not highly available. See [docs/technical-manual.md](docs/technical-manual.md) for diagrams, the ER model, threat model, ADRs, environment variables, cost assumptions, and evolution scenarios.
+
+## Repository layout
+
+```text
+application/                 Django project and tests
+  accounts/                  Custom user model, authentication, user administration
+  organization/              Areas and manager-area assignments
+  documents/                 File metadata, S3 storage adapter, file services/views
+  audit/                     Append-only audit events and role-scoped viewing
+  core/                      Authorization policy, health, logging, middleware, seed command
+  config/                    Settings: base, local, test, production
+  templates/ static/         Django templates, HTMX partials, CSS/JS
+  Dockerfile                 Production image (Python 3.12.11, non-root UID 10001)
+  requirements*.txt          Pinned runtime and development dependencies
+deploy/                      Docker Compose, production override, Caddyfile, env example
+scripts/                     Host deployment, rollback, backup, restore, smoke scripts
+infrastructure/
+  bootstrap/                 Remote Terraform state bucket and DynamoDB lock table
+  modules/                   networking, compute, storage, identity, monitoring
+  environments/demo/         Demo environment wiring and example config
+.github/workflows/           CI and Terraform/plan workflows
+docs/                        Operations runbook, smoke checklist, manuals, screenshots/
+deliverables/                Rendered PDF manuals and coordination plan
+admosa-project-documents/    Requirements, architecture proposal, ADR log, specification
+```
+
+## Local setup
+
+### Prerequisites
+
+- Python 3.12 (pinned container runtime: `3.12.11`)
+- PostgreSQL 16 (pinned container runtime: `16.4`)
+- Docker is optional for local unit/integration tests; it is required for container builds and Compose.
+- No AWS account is required for the automated test suite; S3 is mocked with `moto`.
+
+### Automated checks
+
+```bash
+# From the repository root
+python3.12 -m venv .venv
+. .venv/bin/activate
+pip install --upgrade pip
+pip install -r application/requirements-dev.txt
+
+# Start PostgreSQL 16 separately and point pytest at it, for example:
+# docker run --name admosa-test-db \
+#   -e POSTGRES_DB=admosa -e POSTGRES_USER=admosa \
+#   -e POSTGRES_PASSWORD=test-only-database-password \
+#   -p 5432:5432 -d postgres:16.4-bookworm
+
+export DJANGO_SETTINGS_MODULE=config.settings.test
+export POSTGRES_HOST=127.0.0.1
+export POSTGRES_PORT=5432
+export POSTGRES_DB=admosa
+export POSTGRES_USER=admosa
+export POSTGRES_PASSWORD=test-only-database-password
+
+cd application
+pytest -q
+```
+
+Quality commands from the repository root:
+
+```bash
+ruff format --check application
+ruff check application
+bandit -q -r application \
+  -x application/accounts/tests,application/organization/tests,application/documents/tests,application/audit/tests,application/core/tests,application/conftest.py
+shellcheck -x scripts/*.sh
+pip-audit -r application/requirements.txt --progress-spinner off
+cd application && python manage.py check
+```
+
+### Run the development server
+
+For browser use, configure a PostgreSQL database and an S3 bucket or S3-compatible endpoint (`S3_ENDPOINT_URL`). Local settings intentionally use `DEBUG=True` and development defaults; never expose them publicly.
+
+```bash
+cd application
+export DJANGO_SETTINGS_MODULE=config.settings.local
+export POSTGRES_HOST=127.0.0.1
+export POSTGRES_PORT=5432
+export POSTGRES_DB=admosa
+export POSTGRES_USER=admosa
+export POSTGRES_PASSWORD='<local database password>'
+export S3_BUCKET_NAME='<private development bucket>'
+export AWS_REGION=eu-west-1
+
+python manage.py migrate
+DEMO_USER_PASSWORD='<fictitious demo password>' \
+DEMO_ADMIN_PASSWORD='<fictitious admin password>' \
+python manage.py seed_demo
+python manage.py runserver
+```
+
+Open `http://127.0.0.1:8000/accounts/login/`. Authentication and admin views work without S3; upload, download, and `/healthz` require working S3 credentials or an S3-compatible endpoint.
+
+## Demo data
+
+`python manage.py seed_demo` is idempotent and runs after migrations on every deployment. Passwords come only from deployment secrets; they are never committed.
+
+| Email | Role | Home area | Managed areas | Password secret |
+|---|---|---|---|---|
+| `demo.standard@example.test` | Standard user | Operations | — | `DEMO_USER_PASSWORD` |
+| `demo.areamanager@example.test` | Area manager | Operations | — | `DEMO_USER_PASSWORD` |
+| `demo.finance@example.test` | Standard user | Finance | — | `DEMO_USER_PASSWORD` |
+| `demo.manager@example.test` | Manager | None | Operations, Finance | `DEMO_USER_PASSWORD` |
+| `demo.admin@example.test` | Administrator | None | — | `DEMO_ADMIN_PASSWORD` |
+
+Areas created by the seed: **Operations**, **Finance**, **Research**. Use fictitious documents only.
+
+## Configuration overview
+
+Production settings (`config.settings.production`) require these environment variables. Compose fails fast if a required variable is missing.
+
+| Variable | Purpose | Source in demo deployment |
+|---|---|---|
+| `DJANGO_SETTINGS_MODULE` | `config.settings.production` | Compose |
+| `DJANGO_SECRET_KEY` | Django cryptographic secret | SSM SecureString `django_secret_key` |
+| `DJANGO_ALLOWED_HOSTS` | Public hostname(s) | Host non-secret `config.env` |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | HTTPS origin(s) | Host non-secret `config.env` |
+| `POSTGRES_DB`, `POSTGRES_USER` | Database name/user | Host non-secret `config.env` |
+| `POSTGRES_PASSWORD` | Database password | SSM SecureString `postgres_password` |
+| `POSTGRES_HOST`, `POSTGRES_PORT` | Docker database endpoint | Compose (`db:5432`) |
+| `AWS_REGION` | AWS region (`eu-west-1`) | Host `config.env` |
+| `S3_BUCKET_NAME` | Private file/backup/deployment bucket | Host `config.env` |
+| `S3_ENDPOINT_URL` | Optional S3-compatible endpoint (blank in AWS) | Host `config.env` |
+| `DEMO_USER_PASSWORD` | Seed password for non-admin demo users | SSM SecureString `demo_user_password` |
+| `DEMO_ADMIN_PASSWORD` | Seed password for demo administrator | SSM SecureString `demo_admin_password` |
+| `DJANGO_SECURE_HSTS_SECONDS` | HSTS max-age; default `0` until HTTPS is verified | Host `config.env` |
+
+The host-side `config.env` contains no secrets and is created with mode `0644`; secrets are fetched at deployment time from SSM Parameter Store using the EC2 instance role. See [deploy/.env.example](deploy/.env.example) for local Compose placeholders.
+
+## Local production-like Compose validation
+
+Docker and valid environment values are required. Copy `deploy/.env.example` to `deploy/.env`, fill placeholders, and run:
+
+```bash
+docker compose --env-file deploy/.env \
+  -f deploy/compose.yaml -f deploy/compose.aws.yaml config
+
+docker compose --env-file deploy/.env -f deploy/compose.yaml up --build
+```
+
+The AWS override uses the `awslogs` driver and is intended for EC2; for local Compose omit `compose.aws.yaml`. Caddy serves HTTPS for `DOMAIN`; local hostname certificates may not be trusted by your browser unless you use a real domain or trust Caddy's local CA.
+
+## AWS deployment
+
+Deployment is documented end-to-end in [docs/operations.md](docs/operations.md):
+
+1. Apply `infrastructure/bootstrap` to create the encrypted, versioned Terraform state bucket and DynamoDB lock table.
+2. Configure DNS, then apply `infrastructure/environments/demo` (`eu-west-1`, Terraform `1.9.8`, AWS provider `5.82.2`).
+3. Create the four SSM SecureString parameters under `/admosa/demo/`.
+4. Configure GitHub repository/environment variables and enable the `main` branch deployment.
+5. Merge to `main`; the pipeline runs checks, builds and pushes an immutable SHA image, sends a deployment command through SSM, runs pre-deployment backup, migrations, `seed_demo`, health checks, and the public smoke test.
+
+After deployment, verify with:
+
+```bash
+scripts/smoke-test.sh https://<your-domain>
+```
+
+Then execute the manual role-based checklist in [docs/smoke-test-checklist.md](docs/smoke-test-checklist.md).
+
+## Verification status
+
+Local verification performed in this repository:
+
+- `pytest -q`: **82 passed** (PostgreSQL 16 + `moto` S3; includes authorization, authentication, file validation/access, audit immutability, user/area administration, and seed tests)
+- `ruff format --check application` and `ruff check application`: passed
+- `bandit` (application code, tests excluded): passed
+- `pip-audit --local`: no known vulnerabilities in the installed environment
+- `shellcheck -x scripts/*.sh`: passed
+- `terraform fmt -check -recursive infrastructure`: passed
+- `terraform init -backend=false` and `terraform validate` for bootstrap and demo: passed
+- Caddy `validate` for `deploy/Caddyfile`: valid (one advisory warning for the explicit `X-Forwarded-For` overwrite)
+- Docker Compose config parsing for local + AWS override: passed
+- GitHub workflows parsed with `actionlint`: passed
+- Local UI screenshot smoke with Chromium: login, upload validation, role-scoped listings, delete modal, audit, users/areas screens verified; fixed manager/area checkbox rendering
+- PDF rendering of the three manuals: generated under `deliverables/` (Mermaid diagrams rendered to SVG)
+- Docker image build/runtime, Terraform plan/apply, public deployment, and GitHub Actions execution have **not** been verified here because Docker daemon, AWS credentials, and a configured Git remote are unavailable in this environment.
+
+## Documentation
+
+- [docs/operations.md](docs/operations.md) — AWS provisioning, DNS/TLS, secrets, deployment, backup/restore, rollback, monitoring, HSTS enablement, troubleshooting
+- [docs/smoke-test-checklist.md](docs/smoke-test-checklist.md) — role-based post-deploy verification checklist
+- [docs/technical-manual.md](docs/technical-manual.md) — architecture, diagrams, data model, permission model, threat model, ADRs, environment, cost assumptions, evolution
+- [docs/user-manual.md](docs/user-manual.md) — evaluator and role-based usage instructions with screenshots captured from the local synthetic demo
+- [docs/coordination-plan.md](docs/coordination-plan.md) — work plan, contribution guide, test strategy, onboarding guide
+- [deliverables/](deliverables/) — rendered PDFs of the technical manual, user manual, and coordination plan, plus the local-demo screenshots under [docs/screenshots/](docs/screenshots/)
+- `admosa-project-documents/` — source requirements, architecture proposal, ADR log (ADR-001 through ADR-015), and application specification
+
+## Demo assumptions and limitations
+
+- Single EC2 host, single-AZ VPC, and PostgreSQL container on the same host; no high availability or horizontal scaling.
+- Daily logical database backup target is 24-hour RPO; backups are retained 30 days. EBS persistence is not a backup.
+- No automatic file/audit purge or S3 object deletion; logical deletion and audit rows are retained indefinitely for the demo.
+- No malware scanning pipeline; file-type and content-signature validation only.
+- Caddy uses automatic HTTPS; a purchased domain is preferred. `sslip.io` is an explicitly temporary fallback.
+- HSTS stays disabled until HTTPS/certificate issuance is externally verified, then can be enabled through configuration.
+- CloudWatch alarms have no notification actions unless `alarm_actions` is supplied with an SNS topic ARN.
+- CI/CD workflows are defined in the repository but have not executed against a GitHub remote or AWS account in this environment.
+- The three manuals are delivered as Markdown and rendered PDFs in `deliverables/`; screenshots were captured from the local synthetic demo, not a public deployment. Refresh public-environment screenshots and PDFs after provisioning if desired; the temporary Playwright/Chromium render tooling is not a project dependency.

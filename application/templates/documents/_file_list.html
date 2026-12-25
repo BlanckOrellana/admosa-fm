@@ -1,0 +1,73 @@
+<div class="card shadow-sm">
+  <div class="card-header d-flex flex-wrap justify-content-between gap-2">
+    <span>{{ page_obj.paginator.count }} file{{ page_obj.paginator.count|pluralize }}</span>
+    {% if q %}<span class="text-body-secondary">Search: “{{ q }}”</span>{% endif %}
+  </div>
+  {% if file_rows %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Filename</th>
+            <th scope="col">Owner</th>
+            <th scope="col">Area</th>
+            <th scope="col">Uploaded (UTC)</th>
+            <th scope="col">Size</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in file_rows %}
+            <tr>
+              <td class="text-break">{{ row.file.original_filename }}</td>
+              <td class="text-break">{{ row.file.owner.email }}</td>
+              <td>{% if row.file.area_at_upload %}{{ row.file.area_at_upload.name }}{% else %}No area{% endif %}</td>
+              <td class="text-nowrap">{{ row.file.uploaded_at|date:"Y-m-d H:i" }}</td>
+              <td class="text-nowrap">{{ row.file.size_bytes|filesizeformat }}</td>
+              <td class="file-actions text-nowrap">
+                {% if row.can_download %}
+                  <a class="btn btn-sm btn-outline-primary" href="{% url 'documents:file_download' row.file.id %}">Download</a>
+                {% endif %}
+                {% if row.can_delete %}
+                  <button type="button" class="btn btn-sm btn-outline-danger"
+                          data-bs-toggle="modal" data-bs-target="#deleteModal"
+                          data-delete-url="{% url 'documents:file_delete' row.file.id %}"
+                          data-filename="{{ row.file.original_filename }}">Delete</button>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="card-body text-body-secondary">No authorized files match.</div>
+  {% endif %}
+  {% if page_obj.paginator.num_pages > 1 %}
+    <div class="card-footer">
+      <nav aria-label="File pagination">
+        <ul class="pagination justify-content-center mb-0">
+          <li class="page-item{% if not page_obj.has_previous %} disabled{% endif %}">
+            {% if page_obj.has_previous %}
+              <a class="page-link" href="{% querystring page=page_obj.previous_page_number %}"
+                 hx-get="{% querystring page=page_obj.previous_page_number %}"
+                 hx-target="#file-results" hx-swap="innerHTML" hx-push-url="true">Previous</a>
+            {% else %}
+              <span class="page-link">Previous</span>
+            {% endif %}
+          </li>
+          <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+          <li class="page-item{% if not page_obj.has_next %} disabled{% endif %}">
+            {% if page_obj.has_next %}
+              <a class="page-link" href="{% querystring page=page_obj.next_page_number %}"
+                 hx-get="{% querystring page=page_obj.next_page_number %}"
+                 hx-target="#file-results" hx-swap="innerHTML" hx-push-url="true">Next</a>
+            {% else %}
+              <span class="page-link">Next</span>
+            {% endif %}
+          </li>
+        </ul>
+      </nav>
+    </div>
+  {% endif %}
+</div>

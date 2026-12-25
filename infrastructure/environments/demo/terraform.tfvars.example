@@ -1,0 +1,17 @@
+# Example variable values. Replace placeholders locally; never commit terraform.tfvars
+# if it contains sensitive or account-specific values.
+aws_region          = "eu-west-1"
+project_name        = "admosa"
+environment         = "demo"
+domain              = "admosa.example.com"
+bucket_name         = "admosa-demo-files-example"
+github_repository   = "your-org/admosa"
+instance_type       = "t3.small"
+ssm_parameter_prefix = "/admosa/demo"
+
+# Leave null to create the GitHub OIDC provider; set an existing ARN if the
+# AWS account already has a provider for token.actions.githubusercontent.com.
+github_oidc_provider_arn = null
+
+# Optional SNS topic ARNs for alarm notifications.
+alarm_actions = []

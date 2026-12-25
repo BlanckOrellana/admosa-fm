@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Upload file | ADMOSA{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-8">
+    <h1 class="h3 mb-3">Upload file</h1>
+    <p class="text-body-secondary">
+      Upload destination:
+      {% if request.user.role == "STANDARD_USER" or request.user.role == "AREA_MANAGER" %}
+        {{ request.user.area.name }}
+      {% else %}
+        No area (manager/administrator)
+      {% endif %}
+    </p>
+    <p class="small text-body-secondary">PDF, PNG, and JPEG files only. Maximum size: 20 MB. The server validates the file type and contents.</p>
+
+    {% if extra_error or form.errors %}
+      <div class="alert alert-danger" role="alert">
+        <p class="fw-semibold mb-1">The file could not be uploaded.</p>
+        {% if extra_error %}<p class="mb-1">{{ extra_error }}</p>{% endif %}
+        {% if form.file.errors %}<ul class="mb-0">{% for error in form.file.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+        {% if form.non_field_errors %}<div>{{ form.non_field_errors }}</div>{% endif %}
+      </div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data" class="card card-body shadow-sm">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label class="form-label required-label" for="{{ form.file.id_for_label }}">File</label>
+        {{ form.file }}
+      </div>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Upload</button>
+        <a class="btn btn-outline-secondary" href="{% url 'documents:file_list' %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

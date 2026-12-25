@@ -1,0 +1,52 @@
+.nav-link.active {
+  font-weight: 600;
+}
+
+.table-responsive {
+  border-radius: 0.375rem;
+}
+
+.file-actions form {
+  display: inline;
+}
+
+.managed-areas-list ul,
+#id_managed_areas {
+  list-style: none;
+  padding-left: 0;
+  margin-bottom: 0;
+}
+
+#id_managed_areas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+#id_managed_areas > div {
+  margin-bottom: 0;
+}
+
+#id_managed_areas label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 400;
+  margin-left: 0;
+}
+
+#id_managed_areas input {
+  margin-top: 0;
+}
+
+.errorlist {
+  color: #b02a37;
+  list-style: none;
+  padding-left: 0;
+  margin-bottom: 0.25rem;
+}
+
+.required-label::after {
+  content: " *";
+  color: #b02a37;
+}
