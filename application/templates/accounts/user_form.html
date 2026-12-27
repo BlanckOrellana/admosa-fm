@@ -1,15 +1,16 @@
 {% extends "base.html" %}
-{% block title %}{% if mode == "create" %}Create user{% else %}Edit user{% endif %} | ADMOSA{% endblock %}
+{% load i18n %}
+{% block title %}{% if mode == "create" %}{% trans "Create user" %}{% else %}{% trans "Edit user" %}{% endif %} | ADMOSA{% endblock %}
 {% block content %}
 <div class="row justify-content-center">
   <div class="col-12 col-lg-9">
-    <h1 class="h3 mb-3">{% if mode == "create" %}Create user{% else %}Edit user{% endif %}</h1>
+    <h1 class="h3 mb-3">{% if mode == "create" %}{% trans "Create user" %}{% else %}{% trans "Edit user" %}{% endif %}</h1>
     {% if mode == "edit" and edited_user.pk == request.user.pk %}
-      <div class="alert alert-info">You are editing your own account. Your role and active status cannot be changed.</div>
+      <div class="alert alert-info">{% trans "You are editing your own account. Your role and active status cannot be changed." %}</div>
     {% endif %}
     {% if form.errors %}
       <div class="alert alert-danger" role="alert">
-        <p class="fw-semibold mb-1">Please correct the errors below.</p>
+        <p class="fw-semibold mb-1">{% trans "Please correct the errors below." %}</p>
         <ul class="mb-0">
           {% for field, errors in form.errors.items %}
             {% for error in errors %}<li>{{ error }}</li>{% endfor %}
@@ -20,50 +21,50 @@
     <form method="post" class="card card-body shadow-sm">
       {% csrf_token %}
       <div class="mb-3">
-        <label class="form-label required-label" for="{{ form.email.id_for_label }}">Email</label>
+        <label class="form-label required-label" for="{{ form.email.id_for_label }}">{% trans "Email" %}</label>
         {{ form.email }}
         {% if form.email.errors %}<div class="invalid-feedback d-block">{{ form.email.errors }}</div>{% endif %}
       </div>
       <div class="row g-3 mb-3">
         <div class="col-12 col-md-6">
-          <label class="form-label required-label" for="{{ form.role.id_for_label }}">Role</label>
+          <label class="form-label required-label" for="{{ form.role.id_for_label }}">{% trans "Role" %}</label>
           {{ form.role }}
           {% if form.role.errors %}<div class="invalid-feedback d-block">{{ form.role.errors }}</div>{% endif %}
         </div>
         <div class="col-12 col-md-6">
-          <label class="form-label" for="{{ form.area.id_for_label }}">Home area</label>
+          <label class="form-label" for="{{ form.area.id_for_label }}">{% trans "Home area" %}</label>
           {{ form.area }}
           <div class="form-text">{{ form.area.help_text }}</div>
           {% if form.area.errors %}<div class="invalid-feedback d-block">{{ form.area.errors }}</div>{% endif %}
         </div>
       </div>
       <div class="mb-3">
-        <span class="form-label d-block">Managed areas</span>
+        <span class="form-label d-block">{% trans "Managed areas" %}</span>
         {{ form.managed_areas }}
         <div class="form-text">{{ form.managed_areas.help_text }}</div>
         {% if form.managed_areas.errors %}<div class="invalid-feedback d-block">{{ form.managed_areas.errors }}</div>{% endif %}
       </div>
       <div class="form-check mb-3">
         {{ form.is_active }}
-        <label class="form-check-label" for="{{ form.is_active.id_for_label }}">Active</label>
+        <label class="form-check-label" for="{{ form.is_active.id_for_label }}">{% trans "Active" %}</label>
         {% if form.is_active.errors %}<div class="invalid-feedback d-block">{{ form.is_active.errors }}</div>{% endif %}
       </div>
       <div class="row g-3 mb-3">
         <div class="col-12 col-md-6">
-          <label class="form-label{% if mode == "create" %} required-label{% endif %}" for="{{ form.password1.id_for_label }}">Password</label>
+          <label class="form-label{% if mode == "create" %} required-label{% endif %}" for="{{ form.password1.id_for_label }}">{% trans "Password" %}</label>
           {{ form.password1 }}
-          {% if mode == "edit" %}<div class="form-text">Leave blank to keep the current password.</div>{% endif %}
+          {% if mode == "edit" %}<div class="form-text">{% trans "Leave blank to keep the current password." %}</div>{% endif %}
           {% if form.password1.errors %}<div class="invalid-feedback d-block">{{ form.password1.errors }}</div>{% endif %}
         </div>
         <div class="col-12 col-md-6">
-          <label class="form-label{% if mode == "create" %} required-label{% endif %}" for="{{ form.password2.id_for_label }}">Confirm password</label>
+          <label class="form-label{% if mode == "create" %} required-label{% endif %}" for="{{ form.password2.id_for_label }}">{% trans "Confirm password" %}</label>
           {{ form.password2 }}
           {% if form.password2.errors %}<div class="invalid-feedback d-block">{{ form.password2.errors }}</div>{% endif %}
         </div>
       </div>
       <div class="d-flex gap-2">
-        <button type="submit" class="btn btn-primary">Save</button>
-        <a class="btn btn-outline-secondary" href="{% url 'accounts:user_list' %}">Cancel</a>
+        <button type="submit" class="btn btn-primary">{% trans "Save" %}</button>
+        <a class="btn btn-outline-secondary" href="{% url 'accounts:user_list' %}">{% trans "Cancel" %}</a>
       </div>
     </form>
   </div>

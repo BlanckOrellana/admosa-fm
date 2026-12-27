@@ -2,6 +2,7 @@ from django import forms
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db.models import Q
+from django.utils.translation import gettext, gettext_lazy
 
 from accounts.constants import MAX_LOGIN_EMAIL_LENGTH
 from accounts.models import Role, User
@@ -38,13 +39,15 @@ class BaseUserForm(forms.ModelForm):
         queryset=Area.objects.none(),
         required=False,
         widget=forms.Select(attrs={"class": "form-select"}),
-        help_text="Required for standard users and area managers.",
+        help_text=gettext_lazy("Required for standard users and area managers."),
     )
     managed_areas = forms.ModelMultipleChoiceField(
         queryset=Area.objects.none(),
         required=False,
         widget=forms.CheckboxSelectMultiple(),
-        help_text="Required for managers. Only active areas can be newly assigned.",
+        help_text=gettext_lazy(
+            "Required for managers. Only active areas can be newly assigned."
+        ),
     )
     is_active = forms.BooleanField(
         required=False,
@@ -52,7 +55,7 @@ class BaseUserForm(forms.ModelForm):
         widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
     )
     password1 = forms.CharField(
-        label="Password",
+        label=gettext_lazy("Password"),
         required=False,
         strip=False,
         widget=forms.PasswordInput(
@@ -60,7 +63,7 @@ class BaseUserForm(forms.ModelForm):
         ),
     )
     password2 = forms.CharField(
-        label="Confirm password",
+        label=gettext_lazy("Confirm password"),
         required=False,
         strip=False,
         widget=forms.PasswordInput(
@@ -111,7 +114,7 @@ class BaseUserForm(forms.ModelForm):
         if self.instance.pk:
             query = query.exclude(pk=self.instance.pk)
         if query.exists():
-            raise ValidationError("A user with this email already exists.")
+            raise ValidationError(gettext("A user with this email already exists."))
         return email
 
     def clean_password2(self):
@@ -119,7 +122,7 @@ class BaseUserForm(forms.ModelForm):
         password2 = self.cleaned_data.get("password2")
         if password1 or password2:
             if password1 != password2:
-                raise ValidationError("The two password fields did not match.")
+                raise ValidationError(gettext("The two password fields did not match."))
             candidate = User(
                 email=self.cleaned_data.get("email", ""),
                 role=self.cleaned_data.get("role", ""),
@@ -138,22 +141,25 @@ class BaseUserForm(forms.ModelForm):
 
         if role in (Role.STANDARD_USER, Role.AREA_MANAGER):
             if area is None:
-                self.add_error("area", "A home area is required for this role.")
+                self.add_error(
+                    "area", gettext("A home area is required for this role.")
+                )
             elif not area.is_active and (
                 instance is None or area.pk != existing_area_id or is_active
             ):
-                self.add_error("area", "Inactive areas cannot be assigned.")
+                self.add_error("area", gettext("Inactive areas cannot be assigned."))
             if managed_areas:
                 self.add_error(
                     "managed_areas",
-                    "Managed areas are not allowed for this role.",
+                    gettext("Managed areas are not allowed for this role."),
                 )
         elif role == Role.MANAGER:
             if area is not None:
-                self.add_error("area", "Managers must not have a home area.")
+                self.add_error("area", gettext("Managers must not have a home area."))
             if not managed_areas:
                 self.add_error(
-                    "managed_areas", "A manager must have at least one managed area."
+                    "managed_areas",
+                    gettext("A manager must have at least one managed area."),
                 )
             else:
                 existing_ids = set()
@@ -170,16 +176,18 @@ class BaseUserForm(forms.ModelForm):
                     ):
                         self.add_error(
                             "managed_areas",
-                            "Inactive areas cannot be newly assigned.",
+                            gettext("Inactive areas cannot be newly assigned."),
                         )
                         break
         elif role == Role.ADMINISTRATOR:
             if area is not None:
-                self.add_error("area", "Administrators must not have a home area.")
+                self.add_error(
+                    "area", gettext("Administrators must not have a home area.")
+                )
             if managed_areas:
                 self.add_error(
                     "managed_areas",
-                    "Administrators must not have managed areas.",
+                    gettext("Administrators must not have managed areas."),
                 )
 
         if (
@@ -209,7 +217,7 @@ class UserCreateForm(BaseUserForm):
     def clean_password2(self):
         password2 = super().clean_password2()
         if not self.cleaned_data.get("password1"):
-            raise ValidationError("A password is required.")
+            raise ValidationError(gettext("A password is required."))
         return password2
 
 

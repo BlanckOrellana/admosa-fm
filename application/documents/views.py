@@ -3,6 +3,7 @@ from django.core.paginator import Paginator
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.cache import patch_vary_headers
+from django.utils.translation import gettext
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from core.authorization import AuthorizationService
@@ -71,7 +72,7 @@ def file_upload(request):
             except FileOperationError:
                 return render(request, "500.html", status=500)
             else:
-                messages.success(request, "File uploaded.")
+                messages.success(request, gettext("File uploaded."))
                 return redirect_see_other(reverse("documents:file_list"))
     else:
         form = FileUploadForm()
@@ -106,5 +107,5 @@ def file_delete(request, file_id):
         return render(request, "500.html", status=500)
     if not deleted:
         return render(request, "404.html", status=404)
-    messages.success(request, "File deleted.")
+    messages.success(request, gettext("File deleted."))
     return redirect_see_other(reverse("documents:file_list"))

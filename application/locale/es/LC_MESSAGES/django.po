@@ -1,0 +1,484 @@
+# Spanish (Latin America) translations for ADMOSA.
+# This file is distributed under the same license as the ADMOSA project.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ADMOSA\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-27 19:27+0000\n"
+"PO-Revision-Date: 2026-12-27 19:27+0000\n"
+"Last-Translator: ADMOSA\n"
+"Language-Team: Español (Latinoamérica)\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Required for standard users and area managers."
+msgstr "Obligatorio para usuarios estándar y gerentes de área."
+
+msgid "Required for managers. Only active areas can be newly assigned."
+msgstr "Obligatorio para gerentes. Solo se pueden asignar áreas activas nuevas."
+
+msgid "Password"
+msgstr "Contraseña"
+
+msgid "Confirm password"
+msgstr "Confirmar contraseña"
+
+msgid "A user with this email already exists."
+msgstr "Ya existe un usuario con este correo electrónico."
+
+msgid "The two password fields did not match."
+msgstr "Los dos campos de contraseña no coinciden."
+
+msgid "A home area is required for this role."
+msgstr "Este rol requiere un área principal."
+
+msgid "Inactive areas cannot be assigned."
+msgstr "No se pueden asignar áreas inactivas."
+
+msgid "Managed areas are not allowed for this role."
+msgstr "No se permiten áreas gestionadas para este rol."
+
+msgid "Managers must not have a home area."
+msgstr "Los gerentes no deben tener un área principal."
+
+msgid "A manager must have at least one managed area."
+msgstr "Un gerente debe tener al menos un área gestionada."
+
+msgid "Inactive areas cannot be newly assigned."
+msgstr "No se pueden asignar nuevas áreas inactivas."
+
+msgid "Administrators must not have a home area."
+msgstr "Los administradores no deben tener un área principal."
+
+msgid "Administrators must not have managed areas."
+msgstr "Los administradores no deben tener áreas gestionadas."
+
+msgid "A password is required."
+msgstr "Se requiere una contraseña."
+
+msgid "Standard user"
+msgstr "Usuario estándar"
+
+msgid "Area manager"
+msgstr "Gerente de área"
+
+msgid "Manager"
+msgstr "Gerente"
+
+msgid "Administrator"
+msgstr "Administrador"
+
+msgid "This role requires a home area."
+msgstr "Este rol requiere un área principal."
+
+msgid "This role must not have a home area."
+msgstr "Este rol no debe tener un área principal."
+
+msgid "An active user requires an active home area."
+msgstr "Un usuario activo requiere un área principal activa."
+
+msgid "The selected area does not exist."
+msgstr "El área seleccionada no existe."
+
+msgid "Managed areas are only allowed for managers."
+msgstr "Las áreas gestionadas solo están permitidas para gerentes."
+
+msgid "An active manager must have at least one managed area."
+msgstr "Un gerente activo debe tener al menos un área gestionada."
+
+msgid "You cannot change your own role."
+msgstr "No puede cambiar su propio rol."
+
+msgid "You cannot deactivate your own account."
+msgstr "No puede desactivar su propia cuenta."
+
+msgid "The last active administrator cannot be deactivated or demoted."
+msgstr "El último administrador activo no puede ser desactivado ni degradado."
+
+msgid "User created."
+msgstr "Usuario creado."
+
+msgid "User updated."
+msgstr "Usuario actualizado."
+
+msgid "Invalid email or password."
+msgstr "Correo electrónico o contraseña incorrectos."
+
+msgid "Login success"
+msgstr "Inicio de sesión exitoso"
+
+msgid "Login failure"
+msgstr "Inicio de sesión fallido"
+
+msgid "Logout"
+msgstr "Cierre de sesión"
+
+msgid "File upload"
+msgstr "Carga de archivo"
+
+msgid "File download"
+msgstr "Descarga de archivo"
+
+msgid "File delete"
+msgstr "Eliminación de archivo"
+
+msgid "Denied file download"
+msgstr "Descarga de archivo denegada"
+
+msgid "Denied file delete"
+msgstr "Eliminación de archivo denegada"
+
+msgid "Success"
+msgstr "Éxito"
+
+msgid "Failure"
+msgstr "Fallo"
+
+msgid "Denied"
+msgstr "Denegado"
+
+msgid "Invalid action filter."
+msgstr "Filtro de acción no válido."
+
+msgid "Method not allowed."
+msgstr "Método no permitido."
+
+msgid "File"
+msgstr "Archivo"
+
+msgid "Select exactly one file to upload."
+msgstr "Seleccione exactamente un archivo para cargar."
+
+msgid "A filename is required."
+msgstr "Se requiere un nombre de archivo."
+
+msgid "The filename must be 255 characters or fewer."
+msgstr "El nombre de archivo debe tener 255 caracteres o menos."
+
+msgid "The filename must not contain a path."
+msgstr "El nombre de archivo no debe contener una ruta."
+
+msgid "The filename contains control characters."
+msgstr "El nombre de archivo contiene caracteres de control."
+
+msgid "Only PDF, PNG, and JPEG files are allowed."
+msgstr "Solo se permiten archivos PDF, PNG y JPEG."
+
+msgid "The declared file type does not match the extension."
+msgstr "El tipo de archivo declarado no coincide con la extensión."
+
+msgid "Unsupported file type."
+msgstr "Tipo de archivo no compatible."
+
+msgid "Empty files cannot be uploaded."
+msgstr "No se pueden cargar archivos vacíos."
+
+msgid "Files must be 20 MB or smaller."
+msgstr "Los archivos deben pesar 20 MB o menos."
+
+msgid "The file could not be read."
+msgstr "No se pudo leer el archivo."
+
+msgid "The file contents do not match the declared type."
+msgstr "El contenido del archivo no coincide con el tipo declarado."
+
+msgid "The file could not be stored."
+msgstr "No se pudo almacenar el archivo."
+
+msgid "The file record could not be saved."
+msgstr "No se pudo guardar el registro del archivo."
+
+msgid "The file is unavailable."
+msgstr "El archivo no está disponible."
+
+msgid "The file could not be downloaded."
+msgstr "No se pudo descargar el archivo."
+
+msgid "The file could not be deleted."
+msgstr "No se pudo eliminar el archivo."
+
+msgid "File uploaded."
+msgstr "Archivo cargado."
+
+msgid "File deleted."
+msgstr "Archivo eliminado."
+
+msgid "An area name is required."
+msgstr "Se requiere un nombre de área."
+
+msgid "An area with this name already exists."
+msgstr "Ya existe un área con este nombre."
+
+msgid "An area with active standard users or area managers cannot be deactivated."
+msgstr "No se puede desactivar un área con usuarios estándar o gerentes de área activos."
+
+msgid "Area created."
+msgstr "Área creada."
+
+msgid "Area updated."
+msgstr "Área actualizada."
+
+msgid "Access denied"
+msgstr "Acceso denegado"
+
+msgid "You are not allowed to perform this action."
+msgstr "No tiene permiso para realizar esta acción."
+
+msgid "Back to Files"
+msgstr "Volver a Archivos"
+
+msgid "Not found"
+msgstr "No encontrado"
+
+msgid "The requested item is not available."
+msgstr "El elemento solicitado no está disponible."
+
+msgid "Server error"
+msgstr "Error del servidor"
+
+msgid "Something went wrong"
+msgstr "Algo salió mal"
+
+msgid "The request could not be completed. Please try again later."
+msgstr "No se pudo completar la solicitud. Intente nuevamente más tarde."
+
+msgid "Return home"
+msgstr "Volver al inicio"
+
+msgid "Sign in"
+msgstr "Iniciar sesión"
+
+msgid "Email"
+msgstr "Correo electrónico"
+
+msgid "Create user"
+msgstr "Crear usuario"
+
+msgid "Edit user"
+msgstr "Editar usuario"
+
+msgid "You are editing your own account. Your role and active status cannot be changed."
+msgstr "Está editando su propia cuenta. No se pueden cambiar su rol ni su estado de actividad."
+
+msgid "Please correct the errors below."
+msgstr "Por favor, corrija los errores a continuación."
+
+msgid "Role"
+msgstr "Rol"
+
+msgid "Home area"
+msgstr "Área principal"
+
+msgid "Managed areas"
+msgstr "Áreas gestionadas"
+
+msgid "Active"
+msgstr "Activo"
+
+msgid "Leave blank to keep the current password."
+msgstr "Déjelo en blanco para conservar la contraseña actual."
+
+msgid "Save"
+msgstr "Guardar"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Users"
+msgstr "Usuarios"
+
+msgid "Edit"
+msgstr "Editar"
+
+msgid "None"
+msgstr "Ninguno"
+
+msgid "Inactive"
+msgstr "Inactivo"
+
+msgid "No users exist."
+msgstr "No existen usuarios."
+
+msgid "User pagination"
+msgstr "Paginación de usuarios"
+
+msgid "Previous"
+msgstr "Anterior"
+
+#, python-format
+msgid "Page %(number)s of %(total)s"
+msgstr "Página %(number)s de %(total)s"
+
+msgid "Next"
+msgstr "Siguiente"
+
+#, python-format
+msgid "%(counter)s event"
+msgid_plural "%(counter)s events"
+msgstr[0] "%(counter)s evento"
+msgstr[1] "%(counter)s eventos"
+
+msgid "Occurred (UTC)"
+msgstr "Ocurrido (UTC)"
+
+msgid "Action"
+msgstr "Acción"
+
+msgid "Actor email"
+msgstr "Correo del actor"
+
+msgid "Actor area"
+msgstr "Área del actor"
+
+msgid "Outcome / reason"
+msgstr "Resultado / motivo"
+
+msgid "Source IP"
+msgstr "IP de origen"
+
+msgid "Request ID"
+msgstr "ID de solicitud"
+
+msgid "No audit events match."
+msgstr "Ningún evento de auditoría coincide."
+
+msgid "Audit pagination"
+msgstr "Paginación de auditoría"
+
+msgid "Audit history"
+msgstr "Historial de auditoría"
+
+msgid "All actions"
+msgstr "Todas las acciones"
+
+msgid "Filter"
+msgstr "Filtrar"
+
+msgid "Main navigation"
+msgstr "Navegación principal"
+
+msgid "Toggle navigation"
+msgstr "Alternar navegación"
+
+msgid "Files"
+msgstr "Archivos"
+
+msgid "Upload"
+msgstr "Cargar"
+
+msgid "Audit"
+msgstr "Auditoría"
+
+msgid "Areas"
+msgstr "Áreas"
+
+msgid "Log out"
+msgstr "Cerrar sesión"
+
+msgid "Close"
+msgstr "Cerrar"
+
+msgid "ADMOSA document management"
+msgstr "Gestión documental ADMOSA"
+
+#, python-format
+msgid "%(counter)s file"
+msgid_plural "%(counter)s files"
+msgstr[0] "%(counter)s archivo"
+msgstr[1] "%(counter)s archivos"
+
+#, python-format
+msgid "Search: “%(query)s”"
+msgstr "Búsqueda: “%(query)s”"
+
+msgid "Filename"
+msgstr "Nombre de archivo"
+
+msgid "Owner"
+msgstr "Propietario"
+
+msgid "Area"
+msgstr "Área"
+
+msgid "Uploaded (UTC)"
+msgstr "Cargado (UTC)"
+
+msgid "Size"
+msgstr "Tamaño"
+
+msgid "Actions"
+msgstr "Acciones"
+
+msgid "No area"
+msgstr "Sin área"
+
+msgid "Download"
+msgstr "Descargar"
+
+msgid "Delete"
+msgstr "Eliminar"
+
+msgid "No authorized files match."
+msgstr "Ningún archivo autorizado coincide."
+
+msgid "File pagination"
+msgstr "Paginación de archivos"
+
+msgid "Upload file"
+msgstr "Cargar archivo"
+
+msgid "Search files by name"
+msgstr "Buscar archivos por nombre"
+
+msgid "Search by filename"
+msgstr "Buscar por nombre de archivo"
+
+msgid "Search"
+msgstr "Buscar"
+
+msgid "Delete file"
+msgstr "Eliminar archivo"
+
+msgid "Delete this file from your file list?"
+msgstr "¿Eliminar este archivo de su lista de archivos?"
+
+msgid "Upload destination:"
+msgstr "Destino de carga:"
+
+msgid "No area (manager/administrator)"
+msgstr "Sin área (gerente/administrador)"
+
+msgid "PDF, PNG, and JPEG files only. Maximum size: 20 MB. The server validates the file type and contents."
+msgstr "Solo archivos PDF, PNG y JPEG. Tamaño máximo: 20 MB. El servidor valida el tipo y el contenido del archivo."
+
+msgid "The file could not be uploaded."
+msgstr "No se pudo cargar el archivo."
+
+msgid "Create area"
+msgstr "Crear área"
+
+msgid "Edit area"
+msgstr "Editar área"
+
+#, python-format
+msgid "Active home-area users: %(active_count)s · Manager assignments: %(manager_count)s"
+msgstr "Usuarios activos del área principal: %(active_count)s · Asignaciones de gerentes: %(manager_count)s"
+
+msgid "Name"
+msgstr "Nombre"
+
+msgid "Active home-area users"
+msgstr "Usuarios activos del área principal"
+
+msgid "Manager assignments"
+msgstr "Asignaciones de gerentes"
+
+msgid "No areas exist."
+msgstr "No existen áreas."
+
+msgid "Area pagination"
+msgstr "Paginación de áreas"

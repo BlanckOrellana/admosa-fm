@@ -1,9 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Areas | ADMOSA{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Areas" %} | ADMOSA{% endblock %}
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-  <h1 class="h3 mb-0">Areas</h1>
-  <a class="btn btn-primary" href="{% url 'organization:area_create' %}">Create area</a>
+  <h1 class="h3 mb-0">{% trans "Areas" %}</h1>
+  <a class="btn btn-primary" href="{% url 'organization:area_create' %}">{% trans "Create area" %}</a>
 </div>
 
 <div class="card shadow-sm">
@@ -12,11 +13,11 @@
       <table class="table table-hover align-middle mb-0">
         <thead>
           <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Active</th>
-            <th scope="col">Active home-area users</th>
-            <th scope="col">Manager assignments</th>
-            <th scope="col">Edit</th>
+            <th scope="col">{% trans "Name" %}</th>
+            <th scope="col">{% trans "Active" %}</th>
+            <th scope="col">{% trans "Active home-area users" %}</th>
+            <th scope="col">{% trans "Manager assignments" %}</th>
+            <th scope="col">{% trans "Edit" %}</th>
           </tr>
         </thead>
         <tbody>
@@ -25,39 +26,39 @@
               <td>{{ area.name }}</td>
               <td>
                 {% if area.is_active %}
-                  <span class="badge text-bg-success">Active</span>
+                  <span class="badge text-bg-success">{% trans "Active" %}</span>
                 {% else %}
-                  <span class="badge text-bg-secondary">Inactive</span>
+                  <span class="badge text-bg-secondary">{% trans "Inactive" %}</span>
                 {% endif %}
               </td>
               <td>{{ area.active_home_user_count }}</td>
               <td>{{ area.manager_assignment_count }}</td>
-              <td><a class="btn btn-sm btn-outline-primary" href="{% url 'organization:area_edit' area.pk %}">Edit</a></td>
+              <td><a class="btn btn-sm btn-outline-primary" href="{% url 'organization:area_edit' area.pk %}">{% trans "Edit" %}</a></td>
             </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
   {% else %}
-    <div class="card-body text-body-secondary">No areas exist.</div>
+    <div class="card-body text-body-secondary">{% trans "No areas exist." %}</div>
   {% endif %}
   {% if page_obj.paginator.num_pages > 1 %}
     <div class="card-footer">
-      <nav aria-label="Area pagination">
+      <nav aria-label="{% trans 'Area pagination' %}">
         <ul class="pagination justify-content-center mb-0">
           <li class="page-item{% if not page_obj.has_previous %} disabled{% endif %}">
             {% if page_obj.has_previous %}
-              <a class="page-link" href="{% querystring page=page_obj.previous_page_number %}">Previous</a>
+              <a class="page-link" href="{% querystring page=page_obj.previous_page_number %}">{% trans "Previous" %}</a>
             {% else %}
-              <span class="page-link">Previous</span>
+              <span class="page-link">{% trans "Previous" %}</span>
             {% endif %}
           </li>
-          <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+          <li class="page-item disabled"><span class="page-link">{% blocktrans with number=page_obj.number total=page_obj.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktrans %}</span></li>
           <li class="page-item{% if not page_obj.has_next %} disabled{% endif %}">
             {% if page_obj.has_next %}
-              <a class="page-link" href="{% querystring page=page_obj.next_page_number %}">Next</a>
+              <a class="page-link" href="{% querystring page=page_obj.next_page_number %}">{% trans "Next" %}</a>
             {% else %}
-              <span class="page-link">Next</span>
+              <span class="page-link">{% trans "Next" %}</span>
             {% endif %}
           </li>
         </ul>

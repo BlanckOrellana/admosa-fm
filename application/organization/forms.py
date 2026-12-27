@@ -1,4 +1,5 @@
 from django import forms
+from django.utils.translation import gettext
 
 from organization.models import Area
 
@@ -21,10 +22,12 @@ class AreaForm(forms.ModelForm):
     def clean_name(self):
         name = self.cleaned_data["name"].strip()
         if not name:
-            raise forms.ValidationError("An area name is required.")
+            raise forms.ValidationError(gettext("An area name is required."))
         duplicates = Area.objects.filter(name__iexact=name)
         if self.instance.pk:
             duplicates = duplicates.exclude(pk=self.instance.pk)
         if duplicates.exists():
-            raise forms.ValidationError("An area with this name already exists.")
+            raise forms.ValidationError(
+                gettext("An area with this name already exists.")
+            )
         return name

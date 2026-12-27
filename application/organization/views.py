@@ -3,6 +3,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
+from django.utils.translation import gettext
 
 from core.http import redirect_see_other
 from core.mixins import require_authorization
@@ -44,7 +45,7 @@ def area_create(request):
                 else:
                     form.add_error(None, str(exc))
             else:
-                messages.success(request, "Area created.")
+                messages.success(request, gettext("Area created."))
                 return redirect_see_other(reverse("organization:area_list"))
     else:
         form = AreaForm()
@@ -78,7 +79,7 @@ def area_edit(request, pk):
                 else:
                     form.add_error(None, str(exc))
             else:
-                messages.success(request, "Area updated.")
+                messages.success(request, gettext("Area updated."))
                 return redirect_see_other(reverse("organization:area_list"))
     else:
         form = AreaForm(instance=area)

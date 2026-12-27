@@ -333,7 +333,7 @@ def test_request_id_and_security_headers(client):
     assert response["X-Content-Type-Options"] == "nosniff"
     assert response["Referrer-Policy"] == "same-origin"
     assert response["X-Frame-Options"] == "DENY"
-    assert response["Vary"] == "Cookie"
+    assert set(response["Vary"].split(", ")) == {"Cookie", "Accept-Language"}
 
 
 @pytest.mark.django_db

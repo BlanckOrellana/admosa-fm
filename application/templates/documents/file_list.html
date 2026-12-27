@@ -1,10 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Files | ADMOSA{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Files" %} | ADMOSA{% endblock %}
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-  <h1 class="h3 mb-0">Files</h1>
+  <h1 class="h3 mb-0">{% trans "Files" %}</h1>
   {% if nav_can_upload %}
-    <a class="btn btn-primary" href="{% url 'documents:file_upload' %}">Upload file</a>
+    <a class="btn btn-primary" href="{% url 'documents:file_upload' %}">{% trans "Upload file" %}</a>
   {% endif %}
 </div>
 
@@ -12,12 +13,12 @@
       hx-get="{% url 'documents:file_list' %}" hx-target="#file-results"
       hx-swap="innerHTML" hx-push-url="true" role="search">
   <div class="col-12 col-md-8 col-lg-6">
-    <label class="visually-hidden" for="file-search">Search files by name</label>
+    <label class="visually-hidden" for="file-search">{% trans "Search files by name" %}</label>
     <input id="file-search" class="form-control" type="search" name="q" value="{{ q }}"
-           placeholder="Search by filename" maxlength="255">
+           placeholder="{% trans 'Search by filename' %}" maxlength="255">
   </div>
   <div class="col-auto">
-    <button class="btn btn-outline-primary" type="submit">Search</button>
+    <button class="btn btn-outline-primary" type="submit">{% trans "Search" %}</button>
   </div>
 </form>
 
@@ -29,18 +30,18 @@
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
-        <h2 class="modal-title fs-5" id="deleteModalLabel">Delete file</h2>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <h2 class="modal-title fs-5" id="deleteModalLabel">{% trans "Delete file" %}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% trans 'Close' %}"></button>
       </div>
       <div class="modal-body">
-        <p class="mb-1">Delete this file from your file list?</p>
+        <p class="mb-1">{% trans "Delete this file from your file list?" %}</p>
         <p class="fw-semibold mb-0" data-delete-filename></p>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
         <form method="post" action="{% url 'documents:file_list' %}">
           {% csrf_token %}
-          <button type="submit" class="btn btn-danger">Delete</button>
+          <button type="submit" class="btn btn-danger">{% trans "Delete" %}</button>
         </form>
       </div>
     </div>

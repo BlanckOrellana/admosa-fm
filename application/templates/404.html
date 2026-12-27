@@ -1,18 +1,19 @@
-{% load static %}
+{% load static i18n %}
+{% get_current_language as LANGUAGE_CODE %}
 <!doctype html>
-<html lang="en">
+<html lang="{{ LANGUAGE_CODE }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Not found | ADMOSA</title>
+  <title>{% trans "Not found" %} | ADMOSA</title>
   <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
   <link rel="stylesheet" href="{% static 'app.css' %}">
 </head>
 <body>
   <main class="container py-5">
-    <h1 class="h3">Not found</h1>
-    <p>The requested item is not available.</p>
-    <a href="{% url 'documents:file_list' %}">Back to Files</a>
+    <h1 class="h3">{% trans "Not found" %}</h1>
+    <p>{% trans "The requested item is not available." %}</p>
+    <a href="{% url 'documents:file_list' %}">{% trans "Back to Files" %}</a>
   </main>
 </body>
 </html>

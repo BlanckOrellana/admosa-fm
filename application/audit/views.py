@@ -2,6 +2,7 @@ from django.core.paginator import Paginator
 from django.http import HttpResponseBadRequest
 from django.shortcuts import render
 from django.utils.cache import patch_vary_headers
+from django.utils.translation import gettext
 from django.views.decorators.http import require_GET
 
 from audit.models import AuditEvent
@@ -24,7 +25,7 @@ def audit_list(request):
     action = (request.GET.get("action") or "").strip()
     valid_actions = {value for value, _label in AuditEvent.ActionType.choices}
     if action and action not in valid_actions:
-        return HttpResponseBadRequest("Invalid action filter.")
+        return HttpResponseBadRequest(gettext("Invalid action filter."))
     if action:
         events = events.filter(action_type=action)
 

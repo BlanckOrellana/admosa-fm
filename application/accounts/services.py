@@ -1,5 +1,6 @@
 from django.db import transaction
 from django.db.models import Q
+from django.utils.translation import gettext
 
 from accounts.models import Role, User
 from organization.models import Area, ManagerArea
@@ -16,28 +17,36 @@ class UserAdministrationService:
     def validate_role_area(self, role, area, is_active, existing_area_id=None):
         if role in (Role.STANDARD_USER, Role.AREA_MANAGER):
             if area is None:
-                raise UserAdministrationError("A home area is required for this role.")
+                raise UserAdministrationError(
+                    gettext("A home area is required for this role.")
+                )
             current_area = Area.objects.filter(pk=area.pk).first()
             if current_area is None:
-                raise UserAdministrationError("The selected area does not exist.")
+                raise UserAdministrationError(
+                    gettext("The selected area does not exist.")
+                )
             area = current_area
             area_changed = existing_area_id is None or area.pk != existing_area_id
             if not area.is_active and (is_active or area_changed):
-                raise UserAdministrationError("Inactive areas cannot be assigned.")
+                raise UserAdministrationError(
+                    gettext("Inactive areas cannot be assigned.")
+                )
         elif area is not None:
-            raise UserAdministrationError("This role must not have a home area.")
+            raise UserAdministrationError(
+                gettext("This role must not have a home area.")
+            )
         return area
 
     def validate_managed_areas(self, role, managed_areas, existing_area_ids):
         if role != Role.MANAGER:
             if managed_areas:
                 raise UserAdministrationError(
-                    "Managed areas are only allowed for managers."
+                    gettext("Managed areas are only allowed for managers.")
                 )
             return []
         if not managed_areas:
             raise UserAdministrationError(
-                "An active manager must have at least one managed area."
+                gettext("An active manager must have at least one managed area.")
             )
         areas_by_id = {
             current.pk: current
@@ -46,21 +55,27 @@ class UserAdministrationService:
             )
         }
         if any(area.pk not in areas_by_id for area in managed_areas):
-            raise UserAdministrationError("The selected area does not exist.")
+            raise UserAdministrationError(gettext("The selected area does not exist."))
         current_areas = []
         for area in managed_areas:
             current_area = areas_by_id[area.pk]
             if not current_area.is_active and current_area.pk not in existing_area_ids:
-                raise UserAdministrationError("Inactive areas cannot be assigned.")
+                raise UserAdministrationError(
+                    gettext("Inactive areas cannot be assigned.")
+                )
             current_areas.append(current_area)
         return current_areas
 
     def validate_guards(self, actor, target, new_role, new_is_active):
         if actor is not None and target.pk == actor.pk:
             if new_role != target.role:
-                raise UserAdministrationError("You cannot change your own role.")
+                raise UserAdministrationError(
+                    gettext("You cannot change your own role.")
+                )
             if not new_is_active:
-                raise UserAdministrationError("You cannot deactivate your own account.")
+                raise UserAdministrationError(
+                    gettext("You cannot deactivate your own account.")
+                )
         was_active_admin = target.role == Role.ADMINISTRATOR and target.is_active
         becomes_inactive_or_demoted = (
             new_role != Role.ADMINISTRATOR or not new_is_active
@@ -71,7 +86,9 @@ class UserAdministrationService:
             and self.active_administrator_count() <= 1
         ):
             raise UserAdministrationError(
-                "The last active administrator cannot be deactivated or demoted."
+                gettext(
+                    "The last active administrator cannot be deactivated or demoted."
+                )
             )
 
     def _sync_managed_areas(self, user, managed_areas):
@@ -91,7 +108,9 @@ class UserAdministrationService:
         if exclude_pk is not None:
             query = query.exclude(pk=exclude_pk)
         if query.exists():
-            raise UserAdministrationError("A user with this email already exists.")
+            raise UserAdministrationError(
+                gettext("A user with this email already exists.")
+            )
 
     @transaction.atomic
     def create_user(self, data):

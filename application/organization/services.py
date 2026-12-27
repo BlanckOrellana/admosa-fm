@@ -1,5 +1,6 @@
 from django.db import transaction
 from django.db.models import Q
+from django.utils.translation import gettext
 
 from accounts.models import Role, User
 from organization.models import Area
@@ -26,7 +27,9 @@ class AreaAdministrationService:
         if exclude_pk is not None:
             query = query.exclude(pk=exclude_pk)
         if query.exists():
-            raise AreaAdministrationError("An area with this name already exists.")
+            raise AreaAdministrationError(
+                gettext("An area with this name already exists.")
+            )
 
     @transaction.atomic
     def create_area(self, name, is_active=True):
@@ -48,8 +51,10 @@ class AreaAdministrationService:
             and self.active_home_user_count(locked_area) > 0
         ):
             raise AreaDeactivationBlocked(
-                "An area with active standard users or area managers "
-                "cannot be deactivated."
+                gettext(
+                    "An area with active standard users or area managers "
+                    "cannot be deactivated."
+                )
             )
         locked_area.name = name
         locked_area.is_active = is_active

@@ -3,6 +3,7 @@ import logging
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect
 from django.template.loader import render_to_string
+from django.utils.translation import gettext
 
 from core.health import HealthService
 
@@ -17,7 +18,7 @@ def home(request):
 
 def health(request):
     if request.method != "GET":
-        return JsonResponse({"detail": "Method not allowed."}, status=405)
+        return JsonResponse({"detail": gettext("Method not allowed.")}, status=405)
     healthy, checks = HealthService().check()
     return JsonResponse(
         {

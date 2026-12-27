@@ -7,6 +7,7 @@ from django.db import transaction
 from django.http import StreamingHttpResponse
 from django.utils import timezone
 from django.utils.http import content_disposition_header
+from django.utils.translation import gettext
 
 from audit.services import AuditService
 from core.authorization import AuthorizationService
@@ -68,57 +69,69 @@ class FileService:
     def validate_request_files(self, files):
         uploads = files.getlist("file") if hasattr(files, "getlist") else []
         if len(uploads) != 1:
-            raise UploadValidationError("Select exactly one file to upload.")
+            raise UploadValidationError(gettext("Select exactly one file to upload."))
         return uploads[0]
 
     def validate_upload(self, uploaded_file):
         filename = unicodedata.normalize("NFC", uploaded_file.name or "").strip()
         if not filename:
-            raise UploadValidationError("A filename is required.")
+            raise UploadValidationError(gettext("A filename is required."))
         if len(filename) > 255:
-            raise UploadValidationError("The filename must be 255 characters or fewer.")
+            raise UploadValidationError(
+                gettext("The filename must be 255 characters or fewer.")
+            )
         if (
             "/" in filename
             or "\\" in filename
             or os.path.basename(filename) != filename
         ):
-            raise UploadValidationError("The filename must not contain a path.")
+            raise UploadValidationError(
+                gettext("The filename must not contain a path.")
+            )
         if any(ord(char) < 32 or ord(char) == 127 for char in filename):
-            raise UploadValidationError("The filename contains control characters.")
+            raise UploadValidationError(
+                gettext("The filename contains control characters.")
+            )
 
         extension = os.path.splitext(filename)[1].lower()
         if extension not in MIME_BY_EXTENSION:
-            raise UploadValidationError("Only PDF, PNG, and JPEG files are allowed.")
+            raise UploadValidationError(
+                gettext("Only PDF, PNG, and JPEG files are allowed.")
+            )
         content_type = (
             (uploaded_file.content_type or "").split(";", 1)[0].strip().lower()
         )
         expected_mime = MIME_BY_EXTENSION[extension]
         if content_type != expected_mime:
             raise UploadValidationError(
-                "The declared file type does not match the extension."
+                gettext("The declared file type does not match the extension.")
             )
         if content_type not in STORED_FILE_MIME_TYPES:
-            raise UploadValidationError("Unsupported file type.")
+            raise UploadValidationError(gettext("Unsupported file type."))
 
         size = uploaded_file.size
         if size <= 0:
-            raise UploadValidationError("Empty files cannot be uploaded.")
+            raise UploadValidationError(gettext("Empty files cannot be uploaded."))
         if size > MAX_FILE_SIZE:
-            raise UploadValidationError("Files must be 20 MB or smaller.")
+            raise UploadValidationError(gettext("Files must be 20 MB or smaller."))
 
         try:
             uploaded_file.seek(0)
             header = uploaded_file.read(16)
         except (OSError, ValueError):
-            raise UploadValidationError("The file could not be read.") from None
+            raise UploadValidationError(
+                gettext("The file could not be read.")
+            ) from None
         if not header.startswith(MAGIC_HEADERS[content_type]):
             raise UploadValidationError(
-                "The file contents do not match the declared type."
+                gettext("The file contents do not match the declared type.")
             )
         try:
             uploaded_file.seek(0)
         except (OSError, ValueError):
-            raise UploadValidationError("The file could not be read.") from None
+            raise UploadValidationError(
+                gettext("The file could not be read.")
+            ) from None
         return ValidatedUpload(
             filename=filename,
             content_type=content_type,
@@ -144,9 +157,9 @@ class FileService:
                 content_length=validated.size,
             )
         except StorageError:
-            raise FileOperationError("The file could not be stored.") from None
+            raise FileOperationError(gettext("The file could not be stored.")) from None
         except (OSError, ValueError):
-            raise FileOperationError("The file could not be read.") from None
+            raise FileOperationError(gettext("The file could not be read.")) from None
 
         try:
             with transaction.atomic():
@@ -177,7 +190,9 @@ class FileService:
                     "exception_class": "UploadTransactionError",
                 },
             )
-            raise FileOperationError("The file record could not be saved.") from None
+            raise FileOperationError(
+                gettext("The file record could not be saved.")
+            ) from None
         return file_record
 
     def download(self, request, user, file_id):
@@ -202,9 +217,9 @@ class FileService:
                 "stored_file_missing",
                 extra={"operation": "file_download"},
             )
-            raise FileOperationError("The file is unavailable.") from None
+            raise FileOperationError(gettext("The file is unavailable.")) from None
         except StorageError:
-            raise FileOperationError("The file is unavailable.") from None
+            raise FileOperationError(gettext("The file is unavailable.")) from None
 
         body = storage_response.get("Body")
         try:
@@ -218,14 +233,16 @@ class FileService:
                 "stored_file_size_mismatch",
                 extra={"operation": "file_download"},
             )
-            raise FileOperationError("The file is unavailable.")
+            raise FileOperationError(gettext("The file is unavailable."))
 
         try:
             self.audit.file_downloaded(request, user, file_record)
         except Exception:
             if body is not None:
                 body.close()
-            raise FileOperationError("The file could not be downloaded.") from None
+            raise FileOperationError(
+                gettext("The file could not be downloaded.")
+            ) from None
 
         def chunk_iterator():
             try:
@@ -275,7 +292,9 @@ class FileService:
                 "file_delete_failed",
                 extra={"operation": "file_delete"},
             )
-            raise FileOperationError("The file could not be deleted.") from None
+            raise FileOperationError(
+                gettext("The file could not be deleted.")
+            ) from None
         return True
 
 

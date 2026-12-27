@@ -1,4 +1,5 @@
 from django.shortcuts import render
+from django.utils.translation import gettext
 
 from accounts.constants import GENERIC_LOGIN_ERROR, THROTTLE_RETRY_AFTER_SECONDS
 from accounts.forms import LoginForm
@@ -12,7 +13,7 @@ def lockout_response(request, original_response=None, credentials=None):
         "accounts/login.html",
         {
             "form": LoginForm(),
-            "error": GENERIC_LOGIN_ERROR,
+            "error": gettext(GENERIC_LOGIN_ERROR),
         },
         status=429,
     )

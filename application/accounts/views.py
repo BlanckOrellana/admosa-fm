@@ -5,6 +5,7 @@ from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import gettext
 from django.views.decorators.http import require_POST
 
 from accounts.constants import GENERIC_LOGIN_ERROR, THROTTLE_RETRY_AFTER_SECONDS
@@ -48,7 +49,11 @@ def login_view(request):
         response = render(
             request,
             "accounts/login.html",
-            {"form": form, "next": next_url, "error": GENERIC_LOGIN_ERROR},
+            {
+                "form": form,
+                "next": next_url,
+                "error": gettext(GENERIC_LOGIN_ERROR),
+            },
         )
         return response
 
@@ -61,7 +66,11 @@ def login_view(request):
         response = render(
             request,
             "accounts/login.html",
-            {"form": form, "next": next_url, "error": GENERIC_LOGIN_ERROR},
+            {
+                "form": form,
+                "next": next_url,
+                "error": gettext(GENERIC_LOGIN_ERROR),
+            },
             status=429,
         )
         response["Retry-After"] = str(THROTTLE_RETRY_AFTER_SECONDS)
@@ -70,7 +79,11 @@ def login_view(request):
         return render(
             request,
             "accounts/login.html",
-            {"form": form, "next": next_url, "error": GENERIC_LOGIN_ERROR},
+            {
+                "form": form,
+                "next": next_url,
+                "error": gettext(GENERIC_LOGIN_ERROR),
+            },
         )
     return redirect_see_other(next_url or reverse("documents:file_list"))
 
@@ -113,7 +126,7 @@ def user_create(request):
                 else:
                     form.add_error(None, str(exc))
             else:
-                messages.success(request, "User created.")
+                messages.success(request, gettext("User created."))
                 return redirect_see_other(reverse("accounts:user_list"))
     else:
         form = UserCreateForm(request_user=request.user)
@@ -138,7 +151,7 @@ def user_edit(request, pk):
                 else:
                     form.add_error(None, str(exc))
             else:
-                messages.success(request, "User updated.")
+                messages.success(request, gettext("User updated."))
                 return redirect_see_other(reverse("accounts:user_list"))
     else:
         form = UserEditForm(instance=user, request_user=request.user)

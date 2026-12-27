@@ -5,16 +5,17 @@ from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Lower
 from django.utils import timezone
+from django.utils.translation import gettext, gettext_lazy
 
 from accounts.constants import MAX_LOGIN_EMAIL_LENGTH
 from accounts.managers import UserManager
 
 
 class Role(models.TextChoices):
-    STANDARD_USER = "STANDARD_USER", "Standard user"
-    AREA_MANAGER = "AREA_MANAGER", "Area manager"
-    MANAGER = "MANAGER", "Manager"
-    ADMINISTRATOR = "ADMINISTRATOR", "Administrator"
+    STANDARD_USER = "STANDARD_USER", gettext_lazy("Standard user")
+    AREA_MANAGER = "AREA_MANAGER", gettext_lazy("Area manager")
+    MANAGER = "MANAGER", gettext_lazy("Manager")
+    ADMINISTRATOR = "ADMINISTRATOR", gettext_lazy("Administrator")
 
 
 class User(AbstractBaseUser, PermissionsMixin):
@@ -75,12 +76,14 @@ class User(AbstractBaseUser, PermissionsMixin):
             self.role in (Role.STANDARD_USER, Role.AREA_MANAGER)
             and self.area_id is None
         ):
-            raise ValidationError({"area": "This role requires a home area."})
+            raise ValidationError({"area": gettext("This role requires a home area.")})
         if self.role in (Role.MANAGER, Role.ADMINISTRATOR) and self.area_id is not None:
-            raise ValidationError({"area": "This role must not have a home area."})
+            raise ValidationError(
+                {"area": gettext("This role must not have a home area.")}
+            )
         if self.is_active and self.area_id is not None and not self.area.is_active:
             raise ValidationError(
-                {"area": "An active user requires an active home area."}
+                {"area": gettext("An active user requires an active home area.")}
             )
 
     def save(self, *args, **kwargs):
