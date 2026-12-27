@@ -15,13 +15,15 @@ RUN pip install --no-compile -r /app/requirements.txt
 
 COPY --chown=app:app application/ /app/
 
+RUN mkdir -p /app/staticfiles \
+    && chown app:app /app/staticfiles
+
 USER app
 
-RUN mkdir -p /app/staticfiles \
-    && DJANGO_SETTINGS_MODULE=config.settings.base \
-       DJANGO_SECRET_KEY=build-time-collectstatic-only \
-       DJANGO_ALLOWED_HOSTS=localhost \
-       python manage.py collectstatic --noinput
+RUN DJANGO_SETTINGS_MODULE=config.settings.base \
+    DJANGO_SECRET_KEY=build-time-collectstatic-only \
+    DJANGO_ALLOWED_HOSTS=localhost \
+    python manage.py collectstatic --noinput
 
 EXPOSE 8000
 

@@ -55,7 +55,7 @@ application/                 Django project and tests
   templates/ static/         Django templates, HTMX partials, CSS/JS
   Dockerfile                 Production image (Python 3.12.11, non-root UID 10001)
   requirements*.txt          Pinned runtime and development dependencies
-deploy/                      Docker Compose, production override, Caddyfile, env example
+deploy/                      Docker Compose, local/AWS overrides, Caddyfile, env example
 scripts/                     Host deployment, rollback, backup, restore, smoke scripts
 infrastructure/
   bootstrap/                 Remote Terraform state bucket and DynamoDB lock table
@@ -76,6 +76,14 @@ admosa-project-documents/    Requirements, architecture proposal, ADR log, speci
 - Docker is optional for local unit/integration tests; it is required for container builds and Compose.
 - No AWS account is required for the automated test suite; S3 is mocked with `moto`.
 
+### Environment file
+
+Create the local env file from the example and adjust values as needed. `deploy/.env` is ignored by Git and is only for local development; AWS runtime configuration comes from `/opt/admosa/config.env` and SSM Parameter Store.
+
+```bash
+cp deploy/.env.example deploy/.env
+```
+
 ### Automated checks
 
 ```bash
@@ -85,18 +93,14 @@ python3.12 -m venv .venv
 pip install --upgrade pip
 pip install -r application/requirements-dev.txt
 
-# Start PostgreSQL 16 separately and point pytest at it, for example:
-# docker run --name admosa-test-db \
-#   -e POSTGRES_DB=admosa -e POSTGRES_USER=admosa \
-#   -e POSTGRES_PASSWORD=test-only-database-password \
-#   -p 5432:5432 -d postgres:16.4-bookworm
+# Start local PostgreSQL 16 through the local Compose override (published on 127.0.0.1:5432):
+docker compose --env-file deploy/.env \
+  -f deploy/compose.yaml -f deploy/compose.local.yaml up -d db
 
+set -a
+source deploy/.env
+set +a
 export DJANGO_SETTINGS_MODULE=config.settings.test
-export POSTGRES_HOST=127.0.0.1
-export POSTGRES_PORT=5432
-export POSTGRES_DB=admosa
-export POSTGRES_USER=admosa
-export POSTGRES_PASSWORD=test-only-database-password
 
 cd application
 pytest -q
@@ -114,29 +118,25 @@ pip-audit -r application/requirements.txt --progress-spinner off
 cd application && python manage.py check
 ```
 
-### Run the development server
+### Run the application locally
 
-For browser use, configure a PostgreSQL database and an S3 bucket or S3-compatible endpoint (`S3_ENDPOINT_URL`). Local settings intentionally use `DEBUG=True` and development defaults; never expose them publicly.
+The local Compose override starts PostgreSQL 16, a local moto S3-compatible service, bucket initialization, Django/Gunicorn (`web`), and Caddy HTTPS (`proxy`). All local configuration comes from `deploy/.env`:
 
 ```bash
-cd application
-export DJANGO_SETTINGS_MODULE=config.settings.local
-export POSTGRES_HOST=127.0.0.1
-export POSTGRES_PORT=5432
-export POSTGRES_DB=admosa
-export POSTGRES_USER=admosa
-export POSTGRES_PASSWORD='<local database password>'
-export S3_BUCKET_NAME='<private development bucket>'
-export AWS_REGION=eu-west-1
+docker compose --env-file deploy/.env \
+  -f deploy/compose.yaml -f deploy/compose.local.yaml up --build -d --wait
 
-python manage.py migrate
-DEMO_USER_PASSWORD='<fictitious demo password>' \
-DEMO_ADMIN_PASSWORD='<fictitious admin password>' \
-python manage.py seed_demo
-python manage.py runserver
+docker compose --env-file deploy/.env \
+  -f deploy/compose.yaml -f deploy/compose.local.yaml run --rm --no-deps web \
+  python manage.py migrate --noinput
+docker compose --env-file deploy/.env \
+  -f deploy/compose.yaml -f deploy/compose.local.yaml run --rm --no-deps web \
+  python manage.py seed_demo
 ```
 
-Open `http://127.0.0.1:8000/accounts/login/`. Authentication and admin views work without S3; upload, download, and `/healthz` require working S3 credentials or an S3-compatible endpoint.
+Open `https://localhost/accounts/login/`. Caddy uses its local internal CA, so the browser may warn until you trust that CA; `curl -k` is suitable for local checks. Authentication and admin views work without S3; upload, download, and `/healthz` use the local moto S3 service.
+
+For a host development server instead, keep `db` and `moto` running from the local Compose stack, source `deploy/.env`, and run `python manage.py runserver` from `application/` (`DJANGO_SETTINGS_MODULE=config.settings.local` in the env file) on `http://127.0.0.1:8000`. Local settings intentionally use `DEBUG=True` and development defaults; never expose them publicly.
 
 ## Demo data
 
@@ -174,18 +174,22 @@ Production settings (`config.settings.production`) require these environment var
 
 The host-side `config.env` contains no secrets and is created with mode `0644`; secrets are fetched at deployment time from SSM Parameter Store using the EC2 instance role. See [deploy/.env.example](deploy/.env.example) for local Compose placeholders.
 
-## Local production-like Compose validation
+## Compose environments
 
-Docker and valid environment values are required. Copy `deploy/.env.example` to `deploy/.env`, fill placeholders, and run:
+`deploy/compose.yaml` defines `db`, `web`, and `proxy`. Environment-specific overrides keep local and AWS behavior separate:
+
+- **Local development:** add `deploy/compose.local.yaml`, which starts `moto` plus `s3-init`, publishes PostgreSQL and moto on `127.0.0.1`, and points `web` at the local S3 endpoint. Configuration comes from `deploy/.env`.
+- **AWS deployment:** add `deploy/compose.aws.yaml`, which configures `awslogs`; `web` uses the private S3 bucket through the EC2 instance role and actual runtime values are provided by `/opt/admosa/config.env` and SSM. `deploy/.env` is not deployed or used on the host.
+
+Validate either composition from the repository root:
 
 ```bash
 docker compose --env-file deploy/.env \
+  -f deploy/compose.yaml -f deploy/compose.local.yaml config
+
+docker compose --env-file deploy/.env \
   -f deploy/compose.yaml -f deploy/compose.aws.yaml config
-
-docker compose --env-file deploy/.env -f deploy/compose.yaml up --build
 ```
-
-The AWS override uses the `awslogs` driver and is intended for EC2; for local Compose omit `compose.aws.yaml`. Caddy serves HTTPS for `DOMAIN`; local hostname certificates may not be trusted by your browser unless you use a real domain or trust Caddy's local CA.
 
 ## AWS deployment
 
@@ -218,10 +222,11 @@ Local verification performed in this repository:
 - `terraform init -backend=false` and `terraform validate` for bootstrap and demo: passed
 - Caddy `validate` for `deploy/Caddyfile`: valid (one advisory warning for the explicit `X-Forwarded-For` overwrite)
 - Docker Compose config parsing for local + AWS override: passed
+- Docker image build and local Compose runtime (`compose.yaml` + `compose.local.yaml`): passed with PostgreSQL 16 and moto S3; HTTPS health check, login, upload/download, validation, and role scoping verified
 - GitHub workflows parsed with `actionlint`: passed
 - Local UI screenshot smoke with Chromium: login, upload validation, role-scoped listings, delete modal, audit, users/areas screens verified; fixed manager/area checkbox rendering
 - PDF rendering of the three manuals: generated under `deliverables/` (Mermaid diagrams rendered to SVG)
-- Docker image build/runtime, Terraform plan/apply, public deployment, and GitHub Actions execution have **not** been verified here because Docker daemon, AWS credentials, and a configured Git remote are unavailable in this environment.
+- Terraform plan/apply, public deployment, and GitHub Actions execution have **not** been verified here because AWS credentials and a configured Git remote are unavailable in this environment.
 
 ## Documentation
 
