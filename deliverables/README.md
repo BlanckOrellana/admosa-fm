@@ -1,13 +1,13 @@
-# ADMOSA PDF Deliverables
+# Entregables PDF de ADMOSA
 
-Generated from the repository Markdown sources on 25 December 2026:
+Generados a partir de las fuentes Markdown del repositorio el 27 de diciembre de 2026:
 
-| Artifact | Source | Notes |
+| Artefacto | Fuente | Notas |
 |---|---|---|
-| [ADMOSA_Technical_Manual.pdf](ADMOSA_Technical_Manual.pdf) | `docs/technical-manual.md` | Architecture diagrams and ER model rendered from Mermaid; ADRs, threat model, operations, environment, cost, and evolution scenarios |
-| [ADMOSA_User_Manual.pdf](ADMOSA_User_Manual.pdf) | `docs/user-manual.md` | Role-based instructions with 13 screenshots captured from the local synthetic demo |
-| [ADMOSA_Coordination_Plan.pdf](ADMOSA_Coordination_Plan.pdf) | `docs/coordination-plan.md` | Sprint backlog with estimates/acceptance criteria, contribution guide, test strategy, onboarding guide |
+| [ADMOSA_Technical_Manual.pdf](ADMOSA_Technical_Manual.pdf) | `docs/technical-manual.md` | Diagramas de arquitectura y modelo ER renderizados desde Mermaid; ADR, modelo de amenazas, operaciones, entorno, costos y escenarios de evolución |
+| [ADMOSA_User_Manual.pdf](ADMOSA_User_Manual.pdf) | `docs/user-manual.md` | Instrucciones basadas en roles con 13 capturas tomadas de la demostración sintética local |
+| [ADMOSA_Coordination_Plan.pdf](ADMOSA_Coordination_Plan.pdf) | `docs/coordination-plan.md` | Backlog de sprints con estimaciones/criterios de aceptación, guía de contribución, estrategia de pruebas y guía de incorporación |
 
-Screenshot source: `docs/screenshots/`. The screenshots were captured from the implemented application running locally with synthetic demo data; they contain no real personal data or passwords. Refresh them from the public HTTPS environment after AWS/GitHub provisioning if required.
+Fuente de capturas: `docs/screenshots/`. Las capturas se tomaron de la aplicación implementada ejecutándose localmente con datos sintéticos de demostración; no contienen datos personales reales ni contraseñas. Actualícelas desde el entorno HTTPS público después del aprovisionamiento de AWS/GitHub si es necesario.
 
-These PDFs are generated evaluation artifacts, not runtime application dependencies.
+Estos PDFs son artefactos de evaluación generados, no dependencias de ejecución de la aplicación.

@@ -1,206 +1,207 @@
-# ADMOSA Coordination Plan
+# Plan de coordinación de ADMOSA
 
-This plan describes how a four-person team (two backend developers, one frontend developer, one QA analyst) delivers and evolves the ADMOSA secure file-management platform. Estimates are planning points/relative effort, not commitments. The implemented repository already reflects this plan; delivery items marked **unverified** require an AWS account, GitHub remote, Docker environment, or browser/PDF tooling that is not available in the current workspace. See [technical manual](technical-manual.md), [operations runbook](operations.md), and [user manual](user-manual.md).
+Este plan describe cómo un equipo de cuatro personas (dos desarrolladores backend, un desarrollador frontend y un analista de QA) entrega y evoluciona la plataforma ADMOSA de gestión segura de archivos. Las estimaciones son puntos de planificación/esfuerzo relativo, no compromisos. El repositorio implementado ya refleja este plan; los elementos de entrega marcados como **no verificados** requieren una cuenta de AWS, un remoto de GitHub, un entorno de Docker o herramientas de navegador/PDF que no están disponibles en el espacio de trabajo actual. Consulte el [manual técnico](technical-manual.md), la [guía de operaciones](operations.md) y el [manual de usuario](user-manual.md).
 
-## 1. Team, cadence, and delivery assumptions
+## 1. Equipo, cadencia y supuestos de entrega
 
-| Role | Primary responsibilities |
+| Rol | Responsabilidades principales |
 |---|---|
-| Backend developer A (BE-A) | Accounts/authentication, authorization service, user/area administration, audit model/immutability |
-| Backend developer B (BE-B) | Documents/upload/download/delete, storage adapter, audit integration, deployment scripts/CI support |
-| Frontend developer (FE) | Templates, HTMX/Bootstrap interactions, forms/accessibility, error pages; later screenshots/manual UI verification |
-| QA analyst (QA) | Test strategy, acceptance/role-matrix cases, integration/E2E verification, release gate, defect tracking |
-| Shared | Architecture, security review, Terraform, CI/CD, documentation, live review preparation |
+| Desarrollador backend A (BE-A) | Cuentas/autenticación, servicio de autorización, administración de usuarios/áreas, modelo de auditoría/inmutabilidad |
+| Desarrollador backend B (BE-B) | Documentos/carga/descarga/eliminación, adaptador de almacenamiento, integración de auditoría, scripts de despliegue y soporte de CI |
+| Desarrollador frontend (FE) | Plantillas, interacciones HTMX/Bootstrap, formularios/accesibilidad, páginas de error; más adelante capturas de pantalla y verificación de UI del manual |
+| Analista de QA (QA) | Estrategia de pruebas, casos de aceptación/matriz de roles, verificación de integración/E2E, puerta de liberación, seguimiento de defectos |
+| Compartido | Arquitectura, revisión de seguridad, Terraform, CI/CD, documentación, preparación de la revisión en vivo |
 
-Cadence: two-week sprints, sprint planning/refinement, daily 15-minute blocker sync, mid/end-sprint demo and retrospective. Definition of ready: clear role/scope, acceptance criteria, dependency/API contract, test data, and security impact identified. The assumption is one shared product backlog and trunk-based, short-lived branches. A compressed evaluation schedule should preserve security/test/documentation gates even if fewer stories are completed per sprint.
+Cadencia: sprints de dos semanas, planificación/refinamiento de sprint, sincronización diaria de bloqueadores de 15 minutos, demostración y retrospectiva a mitad y al final del sprint. Definición de preparado: rol/alcance claro, criterios de aceptación, dependencia/contrato de API, datos de prueba e impacto de seguridad identificados. El supuesto es un backlog de producto compartido y ramas cortas basadas en tronco. Un calendario de evaluación comprimido debe preservar las puertas de seguridad/pruebas/documentación incluso si se completan menos historias por sprint.
 
-## 2. Backlog by two-week sprint
+## 2. Backlog por sprint de dos semanas
 
-Total estimated effort is about 160–170 points across five two-week sprints (about 10 weeks), with the last sprint containing release hardening and buffer. Dependencies and parallel work are called out below. Stories may be split but acceptance criteria remain required.
+El esfuerzo total estimado es de aproximadamente 160–170 puntos distribuidos en cinco sprints de dos semanas (alrededor de 10 semanas), con el último sprint dedicado al endurecimiento de la entrega y un margen de reserva. Las dependencias y el trabajo paralelo se indican a continuación. Las historias se pueden dividir, pero los criterios de aceptación siguen siendo obligatorios.
 
-### Sprint 1 — Foundation, identity, and data model (est. 35 pts)
+### Sprint 1 — Base, identidad y modelo de datos (est. 35 pts)
 
-| ID | User story | Acceptance criteria | Est. | Owner / dependency |
+| ID | Historia de usuario | Criterios de aceptación | Est. | Responsable / dependencia |
 |---|---|---|---:|---|
-| US-01 | As a developer, I need a runnable Django project with pinned dependencies and repository conventions | Project starts with pinned Python/Django/PostgreSQL packages; settings split into base/local/test/production; env-driven configuration; migrations run; repository README/local setup exists; branch/commit/PR conventions documented | 5 | BE-A; enables all |
-| US-02 | As a user, I need to sign in and out securely with email/password | Custom email user model; Argon2id hashing; login/logout screens; generic auth errors; failed attempts throttled (5/15 min per email+IP with Retry-After); Secure/HttpOnly/SameSite cookies in production; session rotation/8h age; disabled users denied immediately; auth audit hooks present | 8 | BE-A; depends US-01; FE login template in parallel |
-| US-03 | As a developer, I need the role/area/file/audit schema and constraints | Models/migrations for Role, Area, User, ManagerArea, FileRecord, AuditEvent; case-insensitive unique email/area name; role/area and email constraints; file UUID/opaque key/size/type/deletion constraints; indexes; admin roles have no home area; migrations clean | 8 | BE-A; depends US-01; FE/QA review fixtures |
-| US-04 | As a user, I need the application shell and role-aware navigation | Bootstrap/HTMX base, responsive navigation, messages, 403/404/500 templates, forms/error rendering, accessibility basics; nav hides unavailable actions; templates are not the security boundary | 5 | FE; depends US-01; BE provides URL contract |
-| US-05 | As a team, we need automated checks and initial CI | Ruff format/check, Bandit, ShellCheck later, pytest configuration; CI workflow runs lint/tests against PostgreSQL service; no job succeeds with failures | 5 | BE-B/QA; depends US-01; runs through all sprints |
-| US-06 | As an operator, I need seeded fictitious demo data | Idempotent `seed_demo` creates three areas and five users across all roles with secure env-supplied passwords; no committed passwords; admin/standard isolation fixture; command tested | 4 | BE-A; depends US-03; QA validates fixtures |
+| US-01 | Como desarrollador, necesito un proyecto Django ejecutable con dependencias fijadas y convenciones de repositorio | El proyecto inicia con paquetes Python/Django/PostgreSQL fijados; configuración dividida en base/local/test/production; configuración basada en variables de entorno; las migraciones se ejecutan; existe README/instalación local; convenciones de rama/commit/PR documentadas | 5 | BE-A; habilita todo lo demás |
+| US-02 | Como usuario, necesito iniciar y cerrar sesión de forma segura con correo electrónico y contraseña | Modelo de usuario con correo electrónico personalizado; hash Argon2id; pantallas de inicio/cierre de sesión; errores de autenticación genéricos; intentos fallidos limitados (5/15 min por correo+IP con Retry-After); cookies Secure/HttpOnly/SameSite en producción; rotación de sesión/antigüedad de 8 h; usuarios deshabilitados rechazados de inmediato; enlaces de auditoría de autenticación presentes | 8 | BE-A; depende de US-01; plantilla de inicio de sesión FE en paralelo |
+| US-03 | Como desarrollador, necesito el esquema y las restricciones de rol/área/archivo/auditoría | Modelos/migraciones para Rol, Área, Usuario, ManagerArea, FileRecord, AuditEvent; correo electrónico/nombre de área únicos sin distinguir mayúsculas; restricciones de rol/área y correo electrónico; restricciones de UUID/clave opaca/tamaño/tipo/eliminación de archivos; índices; los roles administrativos no tienen área principal; migraciones limpias | 8 | BE-A; depende de US-01; revisión de fixtures por FE/QA |
+| US-04 | Como usuario, necesito la estructura de la aplicación y navegación según el rol | Base Bootstrap/HTMX, navegación responsiva, mensajes, plantillas 403/404/500, renderizado de formularios/errores, conceptos básicos de accesibilidad; la navegación oculta acciones no disponibles; las plantillas no son la frontera de seguridad | 5 | FE; depende de US-01; BE proporciona el contrato de URLs |
+| US-05 | Como equipo, necesitamos verificaciones automatizadas y CI inicial | Formato/verificación Ruff, Bandit, ShellCheck más adelante, configuración de pytest; el flujo de CI ejecuta lint/pruebas contra el servicio PostgreSQL; ningún trabajo tiene éxito con fallos | 5 | BE-B/QA; depende de US-01; se ejecuta durante todos los sprints |
+| US-06 | Como operador, necesito datos ficticios de demostración sembrados | `seed_demo` idempotente crea tres áreas y cinco usuarios en todos los roles con contraseñas seguras entregadas por variables de entorno; ninguna contraseña comprometida; fixture de aislamiento admin/estándar; comando probado | 4 | BE-A; depende de US-03; QA valida los fixtures |
 
-**Sprint 1 outcome/demo:** local login/logout as seeded users, migrations, test shell, CI draft. **Parallel:** FE builds shell against URL skeleton; BE-B starts S3 storage adapter/upload validation design and Terraform module skeleton; QA drafts role matrix and fixtures.
+**Resultado/demostración del Sprint 1:** inicio/cierre de sesión local como usuarios sembrados, migraciones, base de pruebas, borrador de CI. **Paralelo:** FE construye la estructura contra el esqueleto de URLs; BE-B inicia el diseño del adaptador de almacenamiento S3/validación de carga y el esqueleto del módulo Terraform; QA redacta la matriz de roles y los fixtures.
 
-### Sprint 2 — Core file workflow and storage (est. 36 pts)
+### Sprint 2 — Flujo principal de archivos y almacenamiento (est. 36 pts)
 
-| ID | User story | Acceptance criteria | Est. | Owner / dependency |
+| ID | Historia de usuario | Criterios de aceptación | Est. | Responsable / dependencia |
 |---|---|---|---:|---|
-| US-07 | As an authorized user, I need server-validated uploads to private storage | Upload form/service; PDF/PNG/JPEG allowlist; max 20 MiB; extension+MIME+magic-byte validation; non-empty; sanitized display filename; UUID ID and backend-generated opaque S3 key; SSE upload; owner/area assigned server-side; failure handling without leaking bucket/key; audit upload event | 13 | BE-B; depends US-02/03; FE upload template parallel |
-| US-08 | As a user, I need authorized listing, filename search, and pagination | Authorization filtering before search/count/pagination; newest-first list; case-insensitive trimmed filename search; 20 per page; deleted/out-of-scope excluded; only allowed actions rendered; HTMX-friendly partial updates | 8 | BE-A/BE-B + FE; depends US-03/04; auth policy core |
-| US-09 | As a user, I need authenticated streaming downloads | Download route re-authorizes active user/non-deleted file; streams S3 bytes; attachment + nosniff + no-store; no S3 URL/key in response; generic 404 for missing/deleted/out-of-scope; audit success/denied without content/keys | 5 | BE-B; depends US-07/08 |
-| US-10 | As a user, I need logical deletion of files I am allowed to delete | Delete confirmation modal; permission by role matrix; sets deleted_at/deleted_by; removes from all lists; direct old URL generic 404; S3 object retained; audit deletion/denied | 5 | BE-B + FE; depends US-08; role matrix from US-13 |
-| US-11 | As a security owner, I need one tested authorization service | Central `AuthorizationService` for view/download/delete/audit/admin; reloads current user/active/file; owner-only for standard; area-manager can download standard area files but delete only own; manager current managed-area scope; admin all; generic 404; denied attempts audited for concrete files | 13 | BE-A; can start Sprint 1 late; blocks US-08/09/10/12/14; QA writes unit tests alongside |
-| US-13 | As QA, I need an enforceable role/scope test matrix | Tests cover every role action, area-manager deletion restriction, manager multi-area scope, admin all, direct UUID/IDOR, disabled user and role/area change immediacy, deleted files, audit denied attempts | 8 | QA + BE-A; depends US-11/08; runs Sprint 2–3 |
+| US-07 | Como usuario autorizado, necesito cargas validadas en el servidor hacia almacenamiento privado | Formulario/servicio de carga; lista permitida PDF/PNG/JPEG; máximo 20 MiB; validación de extensión+MIME+firma mágica; no vacío; nombre de visualización saneado; ID UUID y clave S3 opaca generada por el backend; carga con SSE; propietario/área asignados en el servidor; manejo de fallos sin filtrar bucket/clave; evento de auditoría de carga | 13 | BE-B; depende de US-02/03; plantilla de carga FE en paralelo |
+| US-08 | Como usuario, necesito listado, búsqueda por nombre de archivo y paginación autorizados | Filtrado de autorización antes de búsqueda/conteo/paginación; lista con el más reciente primero; búsqueda por nombre sin distinguir mayúsculas y con recorte de espacios; 20 por página; eliminados/fuera de alcance excluidos; solo se muestran las acciones permitidas; actualizaciones parciales compatibles con HTMX | 8 | BE-A/BE-B + FE; depende de US-03/04; núcleo de política de autorización |
+| US-09 | Como usuario, necesito descargas autenticadas en flujo continuo | La ruta de descarga reautoriza usuario activo/archivo no eliminado; transmite bytes de S3 en flujo continuo; adjunto + nosniff + no-store; sin URL/clave S3 en la respuesta; 404 genérico para inexistente/eliminado/fuera de alcance; auditoría de éxito/denegado sin contenido/claves | 5 | BE-B; depende de US-07/08 |
+| US-10 | Como usuario, necesito eliminación lógica de archivos que tengo permitido eliminar | Modal de confirmación de eliminación; permiso según la matriz de roles; establece deleted_at/deleted_by; los quita de todas las listas; URL antigua directa devuelve 404 genérico; objeto S3 conservado; auditoría de eliminación/denegado | 5 | BE-B + FE; depende de US-08; matriz de roles de US-13 |
+| US-11 | Como responsable de seguridad, necesito un único servicio de autorización probado | `AuthorizationService` central para ver/descargar/eliminar/auditar/administrar; recarga usuario/activo/archivo actuales; solo propietario para estándar; gerente de área puede descargar archivos estándar de su área pero eliminar solo los propios; alcance de áreas gestionadas actuales del gerente; admin todo; 404 genérico; intentos denegados auditados para archivos concretos | 13 | BE-A; puede iniciar al final del Sprint 1; bloquea US-08/09/10/12/14; QA escribe pruebas unitarias en paralelo |
+| US-13 | Como QA, necesito una matriz de pruebas de rol/alcance aplicable | Las pruebas cubren cada acción por rol, restricción de eliminación de gerente de área, alcance multiárea del gerente, todo del admin, UUID directo/IDOR, usuario deshabilitado e inmediatez de cambios de rol/área, archivos eliminados, intentos denegados en auditoría | 8 | QA + BE-A; depende de US-11/08; se ejecuta en Sprints 2–3 |
 
-**Sprint 2 outcome/demo:** backend upload/list/download/delete with moto S3 and seeded roles; minimal file UI; IDOR tests. **Parallel:** FE file templates/modal; QA integration suite; BE-B starts Compose Dockerfile; BE-A starts user administration services/forms.
+**Resultado/demostración del Sprint 2:** carga/listado/descarga/eliminación backend con S3 simulado por moto y roles sembrados; UI mínima de archivos; pruebas de IDOR. **Paralelo:** plantillas/modales de archivos FE; suite de integración QA; BE-B inicia Dockerfile de Compose; BE-A inicia servicios/formularios de administración de usuarios.
 
-### Sprint 3 — Administration and audit history (est. 36 pts)
+### Sprint 3 — Administración e historial de auditoría (est. 36 pts)
 
-| ID | User story | Acceptance criteria | Est. | Owner / dependency |
+| ID | Historia de usuario | Criterios de aceptación | Est. | Responsable / dependencia |
 |---|---|---|---:|---|
-| US-12 | As an auditor/manager/administrator, I need immutable, scoped audit history | All required action types recorded (login success/failure/logout, upload/download/delete, denied download/delete); actor email+area and file ID/name snapshots; IP/request ID/user agent; no passwords/session/contents; append-only model+PostgreSQL trigger; no edit/delete UI; admin sees all incl system events; manager sees own + managed-actor-area snapshot events; standard/area manager 403; action filter/pagination after authorization | 13 | BE-A + FE; depends US-02/11/08/09; QA tests immutability/filtering/paging |
-| US-14 | As an administrator, I need user lifecycle management | User list/create/edit with pagination; exactly one role; role/area validation (standard/area manager require active home area; manager requires ≥1 area and no home; admin no home/managed); unique normalized email; Argon2id password with validators on create/change; activation/deactivation; self role/deactivation guard; last active admin guard; immediate effect on target; fresh-area checks against stale selection | 13 | BE-A + FE; depends US-03/11/02; QA tests guards/validation |
-| US-15 | As an administrator, I need area lifecycle management | Area list/create/edit; trimmed case-insensitive unique names; active toggle; deactivation blocked while active standard users/area managers home there; inactive areas cannot be newly assigned (manager existing assignment handling documented); historical files/audit retained; no silent reassignment | 8 | BE-A + FE; depends US-03/11; QA tests block and reactivation |
-| US-16 | As any user, I need understandable, non-leaking error handling | Validation/auth errors user-friendly; no stack traces/SQL/paths/keys; generic 404 for missing/deleted/out-of-scope; custom 403/404/500; CSRF failure handled; logs include safe request correlation | 5 | BE-B + FE + QA; depends US-04; can run parallel earlier |
-| US-17 | As a security engineer, I need protection against abuse and headers | Request ID + JSON logging without sensitive fields; health endpoint checks DB+S3 and returns safe status; security headers/ CSP/HTTPS redirect controls; upload/proxy size limits; non-root image; Axes lockout behavior tested | 8 | BE-B; depends US-02/07; QA negative tests |
+| US-12 | Como auditor/gerente/administrador, necesito un historial de auditoría inmutable y con alcance | Se registran todos los tipos de acción requeridos (inicio de sesión exitoso/fallido/cierre de sesión, carga/descarga/eliminación, descarga/eliminación denegadas); instantáneas de correo+área del actor e ID/nombre del archivo; IP/ID de solicitud/agente de usuario; sin contraseñas/sesión/contenidos; modelo y disparador PostgreSQL de solo adición; sin UI de edición/eliminación; admin ve todo incluidos eventos del sistema; gerente ve eventos propios + instantáneas de área de actores gestionados; estándar/gerente de área 403; filtro por acción/paginación después de la autorización | 13 | BE-A + FE; depende de US-02/11/08/09; QA prueba inmutabilidad/filtrado/paginación |
+| US-14 | Como administrador, necesito gestionar el ciclo de vida de usuarios | Lista/creación/edición de usuarios con paginación; exactamente un rol; validación de rol/área (estándar/gerente de área requieren área principal activa; gerente requiere ≥1 área y sin área principal; admin sin área principal/gestionadas); correo normalizado único; contraseña Argon2id con validadores al crear/cambiar; activación/desactivación; protección de rol/desactivación propia; protección del último administrador activo; efecto inmediato en el objetivo; comprobaciones de áreas frescas contra selecciones obsoletas | 13 | BE-A + FE; depende de US-03/11/02; QA prueba protecciones/validación |
+| US-15 | Como administrador, necesito gestionar el ciclo de vida de áreas | Lista/creación/edición de áreas; nombres únicos sin distinguir mayúsculas y con recorte; alternar activo; desactivación bloqueada mientras usuarios estándar activos/gerentes de área tengan allí su área principal; las áreas inactivas no se pueden asignar como nuevas (manejo documentado de asignaciones existentes de gerentes); archivos/auditoría históricos conservados; sin reasignación silenciosa | 8 | BE-A + FE; depende de US-03/11; QA prueba bloqueo y reactivación |
+| US-16 | Como cualquier usuario, necesito manejo de errores comprensible y sin fugas | Errores de validación/autenticación amigables; sin trazas de pila/SQL/rutas/claves; 404 genérico para inexistente/eliminado/fuera de alcance; 403/404/500 personalizados; fallo de CSRF manejado; los registros incluyen correlación segura de solicitudes | 5 | BE-B + FE + QA; depende de US-04; puede ejecutarse en paralelo antes |
+| US-17 | Como ingeniero de seguridad, necesito protección contra abuso y encabezados | ID de solicitud + registro JSON sin campos sensibles; endpoint de salud verifica DB+S3 y devuelve estado seguro; controles de encabezados de seguridad/CSP/redirección HTTPS; límites de tamaño de carga/proxy; imagen sin root; comportamiento de bloqueo de Axes probado | 8 | BE-B; depende de US-02/07; pruebas negativas QA |
 
-**Sprint 3 outcome/demo:** administrator creates/edits users/areas with guards; manager audit filter/pagination; immutable audit rejected mutation; standard/area manager 403. **Parallel:** BE-B can start container/Compose work while BE-A completes administration; FE builds admin/audit templates; QA automates role matrix and admin edge cases; Terraform starts with networking/storage module scaffolding.
+**Resultado/demostración del Sprint 3:** el administrador crea/edita usuarios/áreas con protecciones; filtro/paginación de auditoría del gerente; mutación rechazada en auditoría inmutable; estándar/gerente de área 403. **Paralelo:** BE-B puede iniciar el trabajo de contenedor/Compose mientras BE-A completa administración; FE construye plantillas de administración/auditoría; QA automatiza la matriz de roles y casos límite de administración; Terraform comienza con el andamiaje de módulos de red/almacenamiento.
 
-### Sprint 4 — Deployment platform and operations (est. 36 pts)
+### Sprint 4 — Plataforma de despliegue y operaciones (est. 36 pts)
 
-| ID | User story | Acceptance criteria | Est. | Owner / dependency |
+| ID | Historia de usuario | Criterios de aceptación | Est. | Responsable / dependencia |
 |---|---|---|---:|---|
-| US-18 | As an operator, I need reproducible containers and Compose runtime | Multi-stage/slim Python 3.12.11 image, non-root UID 10001, pinned requirements, collectstatic at build, Gunicorn command, healthcheck-compatible; Compose `proxy/web/db` private network, persistent EBS volume, Caddy automatic HTTPS, size caps, read-only web/tmpfs; production env vars fail fast; no secrets in image/Compose/env example; config validation passes | 13 | BE-B; depends US-07/17; FE not required; can start Sprint 2 parallel |
-| US-19 | As an operator, I need AWS infrastructure as code | Terraform bootstrap state bucket/lock table and demo environment modules for VPC/subnet/SG/EIP/EC2/S3/ECR/IAM/OIDC/SSM/CloudWatch; private encrypted versioned bucket with lifecycle; least-privilege roles; no static keys; pinned provider/Terraform; fmt/init/validate clean; inputs/outputs documented; prevent_destroy for critical data; cost estimate | 13 | BE-B/BE-A; depends US-18/env contract; can start Sprint 3 parallel; AWS apply needs credentials (unverified) |
-| US-20 | As a developer, I need CI/CD that deploys only after gates | Workflows: lint/security scan/dependency audit/Django check/pytest/build/Trivy on PR/main; main-only deploy job with protected environment, OIDC, immutable ECR SHA tag, S3 deployment asset upload, SSM command + polling, public smoke test retries; Terraform workflow format/validate/plan; actionlint clean; no plaintext secrets | 10 | BE-B + QA; depends US-18/19/05; GitHub execution unverified without remote |
-| US-21 | As an operator, I need safe host deployment, backup, restore, rollback | `deploy.sh` fetches four SSM secrets without echo, logs in to ECR, pulls immutable image, starts/waits db, runs pre-deployment backup, migrate, idempotent seed, compose up/health; rollback swaps recorded image; backup cron S3 SSE/lifecycle; restore to fresh DB only with validation; smoke script checks HTTPS/headers/health/auth redirect; ShellCheck clean | 8 | BE-B; depends US-18; smoke design QA review; live AWS run pending |
+| US-18 | Como operador, necesito contenedores reproducibles y entorno de ejecución Compose | Imagen Python 3.12.11 slim/multietapa, UID no root 10001, dependencias fijadas, collectstatic en compilación, comando Gunicorn, compatible con healthcheck; red privada Compose `proxy/web/db`, volumen EBS persistente, HTTPS automático de Caddy, límites de tamaño, web de solo lectura/tmpfs; variables de entorno de producción fallan rápido; sin secretos en imagen/Compose/ejemplo de env; validación de configuración aprobada | 13 | BE-B; depende de US-07/17; FE no requerido; puede iniciar en paralelo en el Sprint 2 |
+| US-19 | Como operador, necesito infraestructura de AWS como código | Módulos de bucket de estado/tabla de bloqueo de bootstrap de Terraform y entorno de demostración para VPC/subred/SG/EIP/EC2/S3/ECR/IAM/OIDC/SSM/CloudWatch; bucket privado cifrado y versionado con ciclo de vida; roles de mínimo privilegio; sin claves estáticas; proveedor/Terraform fijados; fmt/init/validate limpios; entradas/salidas documentadas; prevent_destroy para datos críticos; estimación de costos | 13 | BE-B/BE-A; depende del contrato de US-18/env; puede iniciar en paralelo en el Sprint 3; la aplicación AWS necesita credenciales (no verificado) |
+| US-20 | Como desarrollador, necesito CI/CD que despliegue solo después de las puertas | Flujos de trabajo: lint/análisis de seguridad/auditoría de dependencias/verificación de Django/pytest/compilación/Trivy en PR/main; trabajo de despliegue solo desde main con entorno protegido, OIDC, etiqueta SHA inmutable de ECR, carga de activos de despliegue a S3, comando SSM + sondeo, reintentos de prueba de humo pública; flujo de Terraform format/validate/plan; actionlint limpio; sin secretos en texto plano | 10 | BE-B + QA; depende de US-18/19/05; ejecución en GitHub no verificada sin remoto |
+| US-21 | Como operador, necesito despliegue seguro en host, respaldo, restauración y reversión | `deploy.sh` obtiene cuatro secretos SSM sin eco, inicia sesión en ECR, descarga la imagen inmutable, inicia/espera db, ejecuta respaldo previo al despliegue, migra, siembra idempotente, compose up/health; la reversión intercambia la imagen registrada; cron de respaldo con SSE/ciclo de vida S3; restauración solo a base nueva con validación; script de humo verifica HTTPS/encabezados/salud/redirección de autenticación; ShellCheck limpio | 8 | BE-B; depende de US-18; revisión de diseño de humo por QA; ejecución en AWS real pendiente |
 
-**Sprint 4 outcome/demo:** Docker build/config validation; Terraform validate; CI workflow static validation; scripts pass ShellCheck/syntax; deployment runbook and smoke script ready. **Parallel:** FE final UI polish; QA writes post-deploy checklist and prepare synthetic PDF/PNG/JPEG fixtures; BE-A begins architecture/technical manual; release owner requests AWS/GitHub/DNS credentials.
+**Resultado/demostración del Sprint 4:** compilación Docker/validación de configuración; validación Terraform; validación estática de flujos CI; scripts pasan ShellCheck/sintaxis; guía de despliegue y script de humo listos. **Paralelo:** pulido final de UI FE; QA escribe la lista posterior al despliegue y prepara fixtures sintéticos PDF/PNG/JPEG; BE-A inicia el manual de arquitectura/técnico; el responsable de entrega solicita credenciales AWS/GitHub/DNS.
 
-### Sprint 5 — Documentation, delivery, and acceptance (est. 24 pts + buffer)
+### Sprint 5 — Documentación, entrega y aceptación (est. 24 pts + reserva)
 
-| ID | User story | Acceptance criteria | Est. | Owner / dependency |
+| ID | Historia de usuario | Criterios de aceptación | Est. | Responsable / dependencia |
 |---|---|---|---:|---|
-| US-22 | As an evaluator, I need complete architecture and operations documentation | Technical manual with context/container/component/deployment/login/download diagrams, ER model, permission model, tech choices, ADR summaries, threat model, evolution scenarios, env vars, installation/deployment, cost assumptions; operations runbook covers backup/restore, file recovery, monitoring, health, log retention, HSTS, rollback, troubleshooting | 8 | BE-A + BE-B; depends implemented behavior/US-18–21; rendered PDF in `deliverables/` |
-| US-23 | As a user/evaluator, I need user and verification documentation | README local setup/demo/test URL placeholders; user manual with access, demo accounts, role-specific upload/list/download/delete/audit/user/area instructions and local-demo screenshots; smoke-test checklist per role; coordination plan (this document); onboarding guide; PDFs rendered to `deliverables/` | 8 | FE (UI/user manual) + QA (smoke checklist) + BE-A; depends US-07–17; local screenshots/PDF generated; refresh public-environment captures after provisioning |
-| US-24 | As a release owner, I need a verified deployment and sign-off | Provision bootstrap/demo with reviewed plans; create DNS + four SSM secrets; configure GitHub environment/OIDC; merge to main; pipeline deploys; automated smoke + manual role checklist pass; backup/restore drill recorded; HSTS enablement decision; evidence/screenshots/PDFs attached; environment remains available through evaluation | 8 | Shared; depends all; **blocked** locally by no AWS credentials/GitHub remote/Docker daemon (local screenshots/PDFs generated; public environment verification pending) |
+| US-22 | Como evaluador, necesito documentación completa de arquitectura y operaciones | Manual técnico con diagramas de contexto/contenedor/componentes/despliegue/inicio de sesión/descarga, modelo ER, modelo de permisos, elecciones tecnológicas, resúmenes de ADR, modelo de amenazas, escenarios de evolución, variables de entorno, instalación/despliegue, supuestos de costo; guía de operaciones cubre respaldo/restauración, recuperación de archivos, monitoreo, salud, retención de registros, HSTS, reversión, solución de problemas | 8 | BE-A + BE-B; depende del comportamiento implementado/US-18–21; PDF renderizado en `deliverables/` |
+| US-23 | Como usuario/evaluador, necesito documentación de usuario y verificación | Marcadores de URL de configuración local/demostración/pruebas en README; manual de usuario con acceso, cuentas de demostración, instrucciones de carga/listado/descarga/eliminación/auditoría/usuarios/áreas según el rol y capturas de la demostración local; lista de verificación de humo por rol; plan de coordinación (este documento); guía de incorporación; PDFs renderizados en `deliverables/` | 8 | FE (UI/manual de usuario) + QA (lista de humo) + BE-A; depende de US-07–17; capturas/PDF locales generados; actualizar capturas del entorno público después del aprovisionamiento |
+| US-24 | Como responsable de entrega, necesito un despliegue verificado y aprobación | Aprovisionar bootstrap/demo con planes revisados; crear DNS + cuatro secretos SSM; configurar entorno/OIDC de GitHub; fusionar a main; el flujo despliega; pasan la prueba de humo automatizada + la lista manual de roles; simulacro de respaldo/restauración registrado; decisión de habilitar HSTS; evidencia/capturas/PDFs adjuntos; el entorno permanece disponible durante la evaluación | 8 | Compartido; depende de todo; **bloqueado** localmente por falta de credenciales AWS/remoto GitHub/daemon Docker (capturas/PDFs locales generados; verificación del entorno público pendiente) |
 
-**Sprint 5 outcome:** all Markdown/manual/checklist docs, local-demo screenshots, and rendered PDFs complete; full validation rerun; final AWS/GitHub/DNS/public-smoke tasks scheduled immediately when access is available. Keep a buffer for external delays (DNS/TLS, AWS quota/OIDC setup, certificate issuance, review feedback).
+**Resultado del Sprint 5:** todos los documentos Markdown/manuales/listas, capturas de la demostración local y PDFs renderizados completos; reejecución de validación completa; tareas finales de AWS/GitHub/DNS/humo público programadas inmediatamente cuando el acceso esté disponible. Mantenga una reserva para retrasos externos (DNS/TLS, cuota de AWS/configuración de OIDC, emisión de certificados, comentarios de revisión).
 
-## 3. Dependencies, parallelization, and schedule risks
+## 3. Dependencias, paralelización y riesgos de cronograma
 
-Dependency chain: US-01 → US-02/03 → US-11 (policy) → US-07/08/09/10/12/14/15 → deployment acceptance US-24. CI US-05 starts early and gates everything. Terraform US-19 and Compose US-18 can progress in parallel after the settings/storage/secrets contract is fixed. FE can build shell/upload/list/modal/admin screens against agreed URLs while BE services land; QA can derive manual cases from requirements immediately and automate as URLs/policies stabilize.
+Cadena de dependencias: US-01 → US-02/03 → US-11 (política) → US-07/08/09/10/12/14/15 → aceptación de despliegue US-24. CI US-05 comienza temprano y controla todo. Terraform US-19 y Compose US-18 pueden avanzar en paralelo una vez fijado el contrato de configuración/almacenamiento/secretos. FE puede construir las pantallas de estructura/carga/lista/modal/administración contra URLs acordadas mientras aterrizan los servicios BE; QA puede derivar casos manuales de los requisitos de inmediato y automatizarlos a medida que se estabilicen las URLs/políticas.
 
-Main risks and responses:
+Riesgos principales y respuestas:
 
-| Risk | Likelihood/impact | Mitigation / trigger |
+| Riesgo | Probabilidad/impacto | Mitigación / disparador |
 |---|---|---|
-| AWS credentials, DNS, or GitHub OIDC not available | High / High | Start bootstrap/account validation in Sprint 3; use explicit owner and deadline; keep deployment artifacts validated offline; escalate if no access by Sprint 5 start |
-| DNS/TLS certificate failure or `sslip.io` replacement | Medium / High | Real domain preferred; A record to EIP verified before HSTS; Caddy logs; temporary fallback documented; keep HSTS disabled until verified |
-| Authorization/IDOR defect found late | Medium / Critical | Central policy + unit/integration matrix from Sprint 2; negative tests/audit denial; security review gates merge; no template-only enforcement |
-| Secret leakage in config/logs/Terraform | Low / Critical | SSM SecureString + instance role, OIDC, no static keys; log redaction tests; secret review in PR checklist and deployment audit |
-| Single-host failure or backup restore failure | Medium / High | Daily backups + 30-day retention; documented restore/cutover; restore drill; alarms; accept single-host limitation for demo and document RDS/HA evolution |
-| Scope creep or frontend/back-end mismatch | Medium / Medium | Fixed acceptance criteria/URL contracts; sprint demos; defer non-essential enhancements (SPA, MFA, purge) to documented evolution scenarios |
-| Docker/GitHub/AWS access unavailable in current workspace | High / Medium | Keep configs validated where possible; local screenshots/PDFs were rendered with a temporary Chromium pipeline; run container build/public smoke/E2E and refresh public screenshots in an environment with Docker, GitHub, AWS, and a browser before submission; do not claim unverified deployment |
-| Review time/team member unavailable | Medium / Medium | Cross-review backend areas; QA owns reproducible checklist; maintain buffer in Sprint 5; pair on Terraform/CI |
+| Credenciales AWS, DNS u OIDC de GitHub no disponibles | Alta / Alto | Iniciar validación de bootstrap/cuenta en el Sprint 3; usar responsable y fecha límite explícitos; mantener artefactos de despliegue validados sin conexión; escalar si no hay acceso al inicio del Sprint 5 |
+| Fallo de certificado DNS/TLS o reemplazo por `sslip.io` | Media / Alto | Preferir dominio real; verificar registro A hacia EIP antes de HSTS; registros de Caddy; alternativa temporal documentada; mantener HSTS deshabilitado hasta verificar |
+| Defecto de autorización/IDOR encontrado tarde | Media / Crítico | Política central + matriz unitaria/de integración desde el Sprint 2; pruebas negativas/denegación en auditoría; revisión de seguridad controla la fusión; sin aplicación solo en plantillas |
+| Fuga de secretos en configuración/registros/Terraform | Baja / Crítico | SSM SecureString + rol de instancia, OIDC, sin claves estáticas; pruebas de redacción de registros; revisión de secretos en la lista de PR y auditoría de despliegue |
+| Fallo de host único o fallo de restauración de respaldo | Media / Alto | Respaldos diarios + retención de 30 días; restauración/cambio documentados; simulacro de restauración; alarmas; aceptar la limitación de host único para la demostración y documentar evolución a RDS/HA |
+| Expansión del alcance o desajuste frontend/backend | Media / Medio | Criterios de aceptación/contratos de URL fijos; demostraciones de sprint; posponer mejoras no esenciales (SPA, MFA, purga) a escenarios de evolución documentados |
+| Acceso a Docker/GitHub/AWS no disponible en el espacio de trabajo actual | Alta / Medio | Mantener configuraciones validadas cuando sea posible; las capturas/PDFs locales se renderizaron con un flujo temporal de Chromium; ejecutar compilación de contenedor/humo público/E2E y actualizar capturas públicas en un entorno con Docker, GitHub, AWS y navegador antes de enviar; no afirmar despliegue no verificado |
+| Tiempo de revisión/miembro del equipo no disponible | Media / Medio | Revisión cruzada de áreas backend; QA es responsable de la lista reproducible; mantener reserva en el Sprint 5; emparejar en Terraform/CI |
 
-If a critical story slips: freeze scope, prioritize security/authorization and deployability, reassign across backend pair, split story by deliverable slice, and record the decision in the ADR/coordination log. For a technical disagreement (for example microservices vs monolith): write the options/consequences in an ADR, timebox a spike, decide based on requirements/operational capacity, and document review triggers. In a live scenario where a critical story is delayed, show the dependency/risk board, cut non-critical remaining stories, negotiate a precise reduced scope/date, and protect the quality gate.
+Si una historia crítica se retrasa: congelar alcance, priorizar seguridad/autorización y capacidad de despliegue, reasignar entre la pareja backend, dividir la historia por porción entregable y registrar la decisión en el registro ADR/coordinación. Ante un desacuerdo técnico (por ejemplo, microservicios vs. monolito): escribir opciones/consecuencias en un ADR, acotar en el tiempo un spike, decidir según requisitos/capacidad operativa y documentar disparadores de revisión. En un escenario en vivo donde una historia crítica se retrasa, mostrar el tablero de dependencias/riesgos, recortar historias no críticas restantes, negociar un alcance/fecha reducido y preciso, y proteger la puerta de calidad.
 
-## 4. Contribution guide
+## 4. Guía de contribución
 
-### 4.1 Branching and commits
+### 4.1 Ramificación y commits
 
-- Trunk-based development: protected `main` always deployable; short-lived branches `feature/<topic>`, `fix/<ticket>`, `docs/<topic>`, `chore/<topic>` (for example current `feature/foundation-auth-files-audit`). Rebase/merge `main` frequently, keep branches small, delete after merge.
-- Commit convention: imperative, concise, optional scope: `feat(documents): validate upload signatures`, `fix(accounts): block stale inactive area`, `test(audit): cover managed-area visibility`, `docs(ops): document restore cutover`, `chore(ci): add dependency audit`. Do not commit secrets, populated `.env`, `terraform.tfvars`, plans, state, or generated credentials.
-- Never force-push protected `main`; no direct commits to `main` once remote protection is enabled. Current local repo has no remote yet; when a remote is authorized, push feature branch and open PR(s) to create the required history.
+- Desarrollo basado en tronco: `main` protegida y siempre desplegable; ramas de corta duración `feature/<topic>`, `fix/<ticket>`, `docs/<topic>`, `chore/<topic>` (por ejemplo, la actual `feature/foundation-auth-files-audit`). Rebase/fusión de `main` con frecuencia, mantener ramas pequeñas y eliminarlas después de la fusión.
+- Convención de commits: imperativa, concisa, alcance opcional: `feat(documents): validate upload signatures`, `fix(accounts): block stale inactive area`, `test(audit): cover managed-area visibility`, `docs(ops): document restore cutover`, `chore(ci): add dependency audit`. No comprometa secretos, `.env` poblado, `terraform.tfvars`, planes, estado ni credenciales generadas.
+- Nunca haga force-push a `main` protegida; no haga commits directos a `main` una vez habilitada la protección remota. El repositorio local actual no tenía remoto; cuando un remoto esté autorizado, envíe la rama de característica y abra PR(s) para crear el historial requerido.
 
-### 4.2 Pull-request process
+### 4.2 Proceso de pull request
 
-1. Open a PR (draft allowed) with summary, linked story/issue, risk/security notes, test commands/results, screenshots for UI, migration/rollback notes if applicable.
-2. CI must pass: Ruff format/check, Bandit, pip-audit, ShellCheck, Django check, full pytest with PostgreSQL, image build/scan, Terraform fmt/validate, actionlint/config checks as applicable.
-3. At least one reviewer (or a documented self-review with checklist when a one-person team) reviews diff for correctness, security, tests, and maintainability before merge. Use review comments to discuss defects and resolve threads.
-4. For the live code-review exercise, an intentionally defective PR should be reviewed constructively: identify authorization/logic/security issues, explain impact and requested change, verify fixes and tests, approve only after checks/evidence. Do not merge with unresolved blocking findings.
-5. Squash-merge or merge-commit per team decision with a conventional message; delete branch; ensure `main` deployment succeeds before further work.
+1. Abra un PR (se permite borrador) con resumen, historia/problema vinculado, notas de riesgo/seguridad, comandos/resultados de prueba, capturas para UI, notas de migración/reversión si corresponde.
+2. CI debe pasar: formato/verificación Ruff, Bandit, pip-audit, ShellCheck, verificación de Django, pytest completo con PostgreSQL, compilación/análisis de imagen, Terraform fmt/validate, actionlint/verificaciones de configuración según corresponda.
+3. Al menos un revisor (o una autorrevisión documentada con lista de verificación cuando el equipo sea de una sola persona) revisa el diff para corregir seguridad, pruebas y mantenibilidad antes de fusionar. Use comentarios de revisión para discutir defectos y resolver hilos.
+4. Para el ejercicio de revisión de código en vivo, un PR con defectos intencionales debe revisarse constructivamente: identifique problemas de autorización/lógica/seguridad, explique el impacto y el cambio solicitado, verifique correcciones y pruebas, apruebe solo después de las verificaciones/evidencia. No fusione con hallazgos bloqueantes sin resolver.
+5. Fusión por squash o merge-commit según decisión del equipo con un mensaje convencional; elimine la rama; asegúrese de que el despliegue de `main` tenga éxito antes de continuar.
 
-### 4.3 Review checklist
+### 4.3 Lista de verificación de revisión
 
-- [ ] Authorization goes through `AuthorizationService`; no view/template-only security; current user/file state reloaded.
-- [ ] Role matrix scope tested, including area-manager deletion restriction, multi-area managers, denied UUID access, immediate deactivation/role changes.
-- [ ] Input validation is server-side; file size/type/extension/MIME/signature constraints intact; no client-controlled owner/area/S3 key.
-- [ ] No direct/presigned S3 URLs; no secrets, passwords, session IDs, cookies, tokens, object keys, or file bytes in logs/audit/responses.
-- [ ] Audit events appended with durable snapshots; no edit/delete path; denied attempts audited only for existing concrete files.
-- [ ] CSRF on state-changing forms; HTTPS/cookie/header settings not weakened in production; production env required values fail fast.
-- [ ] Migrations reversible/safe or forward plan documented; constraints/indexes/triggers correct; tests use fictitious data and cover edge cases.
-- [ ] Error handling generic and understandable; no stack traces/internal paths; account/area guards preserved.
-- [ ] Docs/runbook/smoke checklist updated; deployment/rollback impact considered; CI/checks green; no unrelated or generated/secret files in diff.
+- [ ] La autorización pasa por `AuthorizationService`; no hay seguridad solo en vistas/plantillas; el estado actual del usuario/archivo se recarga.
+- [ ] La matriz de alcance por rol está probada, incluida la restricción de eliminación del gerente de área, gerentes multiárea, acceso denegado por UUID, desactivación/cambios de rol inmediatos.
+- [ ] La validación de entrada es del lado del servidor; se mantienen las restricciones de tamaño/tipo/extensión/MIME/firma de archivos; ningún propietario/área/clave S3 controlado por el cliente.
+- [ ] Sin URLs directas/prefirmadas de S3; sin secretos, contraseñas, ID de sesión, cookies, tokens, claves de objeto ni bytes de archivo en registros/auditoría/respuestas.
+- [ ] Los eventos de auditoría se agregan con instantáneas duraderas; sin ruta de edición/eliminación; intentos denegados auditados solo para archivos concretos existentes.
+- [ ] CSRF en formularios que cambian estado; configuración de HTTPS/cookies/encabezados no debilitada en producción; los valores obligatorios de entorno de producción fallan rápido.
+- [ ] Las migraciones son reversibles/seguras o el plan directo está documentado; restricciones/índices/disparadores correctos; las pruebas usan datos ficticios y cubren casos límite.
+- [ ] El manejo de errores es genérico y comprensible; sin trazas de pila/rutas internas; se preservan las protecciones de cuenta/área.
+- [ ] Documentación/guía/lista de humo actualizadas; impacto de despliegue/reversión considerado; CI/verificaciones en verde; sin archivos no relacionados o generados/secretos en el diff.
 
-### 4.4 Definition of Done
+### 4.4 Definición de terminado
 
-A story is done when acceptance criteria are met; code and migration are reviewed/merged to `main`; relevant unit/integration tests exist and pass locally and in CI; security/negative cases covered; logs/audit behavior verified; configuration/docs updated; no known blocking defects; acceptance demonstrated/demoed to QA/product owner; deployment impact and rollback path recorded. A release is done only after production-like validation, automated smoke test, manual role checklist, and operations sign-off in the target environment.
+Una historia está terminada cuando se cumplen los criterios de aceptación; el código y la migración se revisaron/fusionaron a `main`; existen pruebas unitarias/de integración relevantes y pasan localmente y en CI; se cubren casos de seguridad/negativos; se verificó el comportamiento de registros/auditoría; configuración/documentación actualizadas; sin defectos bloqueantes conocidos; aceptación demostrada al QA/product owner; impacto de despliegue y ruta de reversión registrados. Una liberación está terminada solo después de validación similar a producción, prueba de humo automatizada, lista manual de roles y aprobación de operaciones en el entorno objetivo.
 
-## 5. Test strategy
+## 5. Estrategia de pruebas
 
-| Level | Scope | Responsibility | Tooling/environment | Exit criteria |
+| Nivel | Alcance | Responsabilidad | Herramientas/entorno | Criterios de salida |
 |---|---|---|---|---|
-| Unit | Authorization rules per role/file/audit scope; validation helpers (filename sanitization, signatures, 20 MiB); service guards (last admin, self-edit, area deactivation, user/area validation); audit append-only model guards; storage key generation | Backend owners; QA reviews cases | pytest, Django test DB, moto S3; fast, no external credentials | All branches of policy/service logic covered; failures deterministic |
-| Integration | Django views/forms/urls with PostgreSQL and mocked S3: login/logout/throttle, session/disabled-user immediacy, upload/list/search/pagination, streaming download content/headers/no S3 URL, logical delete, IDOR generic 404, role matrix, manager multiple areas/audit scope, admin guards, audit filter/pagination/immutability, seed idempotence | Backend owners write; QA owns acceptance coverage/review | pytest-django with real PostgreSQL 16 service in CI; moto S3; fictitious data | Full suite green; role matrix and negative paths exercised; no secrets in responses/logs/audit |
-| Static/config | Ruff format/lint, Bandit, pip-audit, Django system check, ShellCheck/bash syntax, actionlint, Terraform fmt/validate, Compose config parse, Caddy validate | Devs run locally; CI enforces | Local pinned tools/CI | Zero unresolved findings; tool versions reproducible |
-| End-to-end/manual | Browser login, navigation, upload/download/delete/search/pagination for each role, admin user/area flows, audit screen, accessibility/responsive smoke, public HTTPS/TLS/headers/health; post-deploy smoke script | QA leads with FE/backend support; operator executes runbook | Real deployed environment/HTTPS + browser, synthetic PDF/PNG/JPG/renamed/oversize files; `scripts/smoke-test.sh` | [Role-based checklist](smoke-test-checklist.md) passed and recorded; screenshots captured |
-| Security/ops | Container scan, dependency audit, secret review, CloudWatch/log checks, backup object/restore drill to fresh DB, rollback image exercise, alarm verification | QA + BE-B + release owner | CI Trivy; AWS environment | No critical/high finding unresolved; backup/restore evidence; alarms/logs observed; rollback understood |
+| Unitario | Reglas de autorización por rol/archivo/alcance de auditoría; ayudantes de validación (saneamiento de nombres, firmas, 20 MiB); protecciones de servicio (último admin, autoedición, desactivación de área, validación usuario/área); protecciones de modelo de auditoría de solo adición; generación de claves de almacenamiento | Responsables backend; QA revisa casos | pytest, base de pruebas Django, moto S3; rápido, sin credenciales externas | Todas las ramas de política/lógica de servicio cubiertas; fallos deterministas |
+| Integración | Vistas/formularios/URLs Django con PostgreSQL y S3 simulado: inicio/cierre de sesión/límite de intentos, inmediatez de sesión/usuario deshabilitado, carga/lista/búsqueda/paginación, descarga en flujo de contenido/encabezados/sin URL S3, eliminación lógica, 404 genérico IDOR, matriz de roles, gerente multiárea/alcance de auditoría, protecciones admin, filtro/paginación/inmutabilidad de auditoría, idempotencia de siembra | Responsables backend escriben; QA es responsable de cobertura de aceptación/revisión | pytest-django con servicio PostgreSQL 16 real en CI; moto S3; datos ficticios | Suite completa en verde; matriz de roles y rutas negativas ejercitadas; sin secretos en respuestas/registros/auditoría |
+| Estático/configuración | Formato/lint Ruff, Bandit, pip-audit, verificación del sistema Django, ShellCheck/sintaxis bash, actionlint, Terraform fmt/validate, análisis de configuración Compose, validación Caddy | Desarrolladores ejecutan localmente; CI aplica | Herramientas fijadas locales/CI | Cero hallazgos sin resolver; versiones de herramientas reproducibles |
+| Extremo a extremo/manual | Inicio de sesión en navegador, navegación, carga/descarga/eliminación/búsqueda/paginación para cada rol, flujos de usuarios/áreas admin, pantalla de auditoría, humo de accesibilidad/responsivo, HTTPS/TLS/encabezados/salud público; script de humo posterior al despliegue | QA lidera con apoyo FE/backend; el operador ejecuta la guía | Entorno desplegado real/HTTPS + navegador, archivos sintéticos PDF/PNG/JPG/renombrados/sobretamaño; `scripts/smoke-test.sh` | [Lista basada en roles](smoke-test-checklist.md) aprobada y registrada; capturas tomadas |
+| Seguridad/operaciones | Análisis de contenedor, auditoría de dependencias, revisión de secretos, verificaciones de CloudWatch/registros, simulacro de objeto de respaldo/restauración a base nueva, prueba de imagen de reversión, verificación de alarmas | QA + BE-B + responsable de entrega | CI Trivy; entorno AWS | Sin hallazgo crítico/alto sin resolver; evidencia de respaldo/restauración; alarmas/registros observados; reversión comprendida |
 
-**Test-environment deployment gate (all required):**
+**Puerta de despliegue del entorno de pruebas (todas obligatorias):**
 
-- [ ] Merged commit has green CI including tests, lint/security scans, image build/scan, config/Terraform checks.
-- [ ] Terraform plan reviewed; DNS/SSM secrets/GitHub environment and OIDC configured; no secrets in repo/state/plans.
-- [ ] Docker image/Compose runtime and backup/restore procedure verified in the target environment.
-- [ ] Automated smoke test passes over valid HTTPS; HSTS off until verified; logs/CloudWatch/health show expected data.
-- [ ] Manual role checklist passed or critical findings fixed; test data is fictitious; environment expected to remain available through evaluation.
-- [ ] Rollback path recorded; deployment owner and monitoring window agreed.
+- [ ] El commit fusionado tiene CI en verde incluidas pruebas, análisis de lint/seguridad, compilación/análisis de imagen, verificaciones de configuración/Terraform.
+- [ ] Plan de Terraform revisado; DNS/secretos SSM/entorno de GitHub y OIDC configurados; sin secretos en repositorio/estado/planes.
+- [ ] Imagen Docker/entorno Compose y procedimiento de respaldo/restauración verificados en el entorno objetivo.
+- [ ] La prueba de humo automatizada pasa por HTTPS válido; HSTS deshabilitado hasta verificar; registros/CloudWatch/salud muestran datos esperados.
+- [ ] Lista manual de roles aprobada o hallazgos críticos corregidos; datos de prueba ficticios; se espera que el entorno permanezca disponible durante la evaluación.
+- [ ] Ruta de reversión registrada; responsable de despliegue y ventana de monitoreo acordados.
 
-Test data policy: only fictitious users/areas/documents; no real personal/company files; use synthetic fixtures; cleanup/restore plan for destructive tests; never test against production data with real credentials. CI uses placeholder secrets and moto/local endpoints.
+Política de datos de prueba: solo usuarios/áreas/documentos ficticios; sin archivos personales/de empresa reales; use fixtures sintéticos; plan de limpieza/restauración para pruebas destructivas; nunca pruebe contra datos de producción con credenciales reales. CI usa secretos de marcador de posición y endpoints locales/moto.
 
-## 6. Developer onboarding (target under 30 minutes)
+## 6. Incorporación de desarrolladores (objetivo en menos de 30 minutos)
 
-### 6.1 Prerequisites
+### 6.1 Requisitos previos
 
-- Git, Python 3.12 (ideally 3.12.11), PostgreSQL 16 (or Docker for PostgreSQL), and `curl`. Docker is optional for tests but needed for container build/Compose. No AWS account is required for tests.
-- Request repository access and read [README](../README.md), this plan, [technical manual](technical-manual.md), and [operations runbook](operations.md).
+- Git, Python 3.12 (idealmente 3.12.11), PostgreSQL 16 (o Docker para PostgreSQL) y `curl`. Docker es opcional para las pruebas pero necesario para la compilación de contenedor/Compose. No se requiere una cuenta de AWS para las pruebas.
+- Solicite acceso al repositorio y lea el [README](../README.md), este plan, el [manual técnico](technical-manual.md) y la [guía de operaciones](operations.md).
 
-### 6.2 Fast path (10–20 minutes)
+### 6.2 Ruta rápida (10–20 minutos)
 
 ```bash
-# 1. Clone and enter (replace URL with actual repo)
+# 1. Clonar e ingresar (reemplace la URL por el repositorio real)
 git clone <repo-url> admosa && cd admosa
 git switch main && git pull
 
-# 2. Virtual environment and pinned dev dependencies
+# 2. Entorno virtual y dependencias de desarrollo fijadas
 python3.12 -m venv .venv
 . .venv/bin/activate
 pip install --upgrade pip
 pip install -r application/requirements-dev.txt
 
-# 3. Start PostgreSQL 16 (example if Docker is available)
+# 3. Iniciar PostgreSQL 16 (ejemplo si Docker está disponible)
 docker run --name admosa-test-db \
   -e POSTGRES_DB=admosa -e POSTGRES_USER=admosa \
   -e POSTGRES_PASSWORD=test-only-database-password \
   -p 5432:5432 -d postgres:16.4-bookworm
 
-# 4. Configure test/development environment (never commit these)
+# 4. Configurar el entorno de prueba/desarrollo (nunca comprometa estos valores)
 export DJANGO_SETTINGS_MODULE=config.settings.test
 export POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=5432
 export POSTGRES_DB=admosa POSTGRES_USER=admosa
 export POSTGRES_PASSWORD=test-only-database-password
 
-# 5. Run tests and quality checks
+# 5. Ejecutar pruebas y verificaciones de calidad
 cd application
 pytest -q
 cd ..
 ruff format --check application && ruff check application
+```
 
-If you already have PostgreSQL, create a database/user and set those env vars; no Docker needed for pytest. This workspace's PostgreSQL example used port `55432` under `/home/david/.local/pgdata-admosa`, but any local PostgreSQL 16 works.
+Si ya tiene PostgreSQL, cree una base de datos/usuario y configure esas variables de entorno; no se necesita Docker para pytest. El ejemplo de PostgreSQL de este espacio de trabajo usó el puerto `55432` en `/home/david/.local/pgdata-admosa`, pero cualquier PostgreSQL 16 local sirve.
 
-### 6.3 Run the app in a browser with local S3 mock (optional, 10 minutes)
+### 6.3 Ejecutar la aplicación en un navegador con S3 simulado local (opcional, 10 minutos)
 
-With the same PostgreSQL env vars plus arbitrary non-secret credentials for moto:
+Con las mismas variables de entorno de PostgreSQL más credenciales arbitrarias no secretas para moto:
 
 ```bash
-# Terminal 1: local S3-compatible mock
+# Terminal 1: S3 simulado local compatible
 moto_server -p 5000
 
-# Terminal 2: create a local bucket once
+# Terminal 2: crear un bucket local una vez
 python -c "import boto3; boto3.client('s3', endpoint_url='http://127.0.0.1:5000', region_name='eu-west-1', aws_access_key_id='testing', aws_secret_access_key='testing').create_bucket(Bucket='admosa-local', CreateBucketConfiguration={'LocationConstraint':'eu-west-1'})"
 
-# In the app terminal (activate .venv, set Postgres env as above)
+# En la terminal de la app (active .venv, configure el entorno de Postgres como arriba)
 export DJANGO_SETTINGS_MODULE=config.settings.local
 export AWS_REGION=eu-west-1 S3_BUCKET_NAME=admosa-local S3_ENDPOINT_URL=http://127.0.0.1:5000
 export AWS_ACCESS_KEY_ID=testing AWS_SECRET_ACCESS_KEY=testing
@@ -212,13 +213,13 @@ python manage.py seed_demo
 python manage.py runserver
 ```
 
-Open `http://127.0.0.1:8000/accounts/login/` and use `demo.standard@example.test` etc. with the passwords you supplied. Local settings have `DEBUG=True` and insecure defaults; never expose them publicly. If S3/moto is not running, auth and admin screens work but uploads/downloads and `/healthz` storage check fail — start moto and create the bucket.
+Abra `http://127.0.0.1:8000/accounts/login/` y use `demo.standard@example.test`, etc., con las contraseñas que suministró. La configuración local tiene `DEBUG=True` y valores predeterminados inseguros; nunca la exponga públicamente. Si S3/moto no está ejecutándose, las pantallas de autenticación y administración funcionan pero las cargas/descargas y la verificación de almacenamiento de `/healthz` fallan; inicie moto y cree el bucket.
 
-### 6.4 Where to look and how to contribute
+### 6.4 Dónde mirar y cómo contribuir
 
-1. Read the current sprint stories/acceptance criteria above and check the board/PRs.
-2. Pick a small story or bug; branch `feature/<topic>` from updated `main`; run focused tests while developing and full suite/linters before push.
-3. Keep docs/runbook/smoke checklist in sync; never commit secrets, generated `.env`, Terraform state/plans/tfvars.
-4. Open a PR with evidence; address review; merge only after checks pass and Definition of Done is met.
+1. Lea las historias/criterios de aceptación del sprint actual arriba y revise el tablero/PRs.
+2. Elija una historia o error pequeño; cree una rama `feature/<topic>` desde `main` actualizado; ejecute pruebas enfocadas durante el desarrollo y la suite completa/analizadores antes de enviar.
+3. Mantenga sincronizados los documentos/guía/lista de humo; nunca comprometa secretos, `.env` generado, estado/planes/tfvars de Terraform.
+4. Abra un PR con evidencia; atienda la revisión; fusione solo después de que las verificaciones pasen y se cumpla la Definición de terminado.
 
-Fast troubleshooting: test DB connection refused → confirm PostgreSQL is running and host/port env match; `moto` missing bucket → create it with the command above; migrations/test DB residue → create a fresh test database (tests use a test DB, never point `POSTGRES_DB` at production); Caddy/Docker issues → see [operations troubleshooting](operations.md#13-troubleshooting). If blocked for more than 15 minutes, post the command, error, and environment in the team channel.
+Solución rápida de problemas: conexión a la base de pruebas rechazada → confirme que PostgreSQL está ejecutándose y que el host/puerto de entorno coinciden; falta de bucket en `moto` → créelo con el comando anterior; residuos de migraciones/base de pruebas → cree una base de pruebas nueva (las pruebas usan una base de pruebas, nunca apunte `POSTGRES_DB` a producción); problemas de Caddy/Docker → consulte [solución de problemas de operaciones](operations.md#13-troubleshooting). Si está bloqueado por más de 15 minutos, publique el comando, el error y el entorno en el canal del equipo.
