@@ -236,7 +236,7 @@ Estos valores no son secretos, pero deben limitarse al entorno/repositorio.
 El módulo de identidad de Terraform crea un proveedor OIDC de GitHub si `github_oidc_provider_arn` es null, más un rol de despliegue cuya política de confianza se restringe a:
 
 - `aud` = `sts.amazonaws.com`
-- `sub` = `repo:<owner>/<repository>:ref:refs/heads/main`
+- `sub` = `repo:<owner>/<repository>:environment:<environment>`
 
 El rol solo puede enviar imágenes al repositorio ECR de la aplicación, escribir solo en `deployment/*` dentro del bucket de despliegue, enviar comandos `AWS-RunShellScript` a instancias etiquetadas con el proyecto/entorno y leer el estado de invocación de comandos. No puede leer archivos de aplicación ni respaldos de base de datos.
 
