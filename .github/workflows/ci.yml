@@ -174,7 +174,7 @@ jobs:
             --arg region "$AWS_REGION" \
             --arg image "$IMAGE_URI" \
             '{commands: [
-              "set -euo pipefail",
+              "set -eu",
               ("aws s3 sync s3://" + $bucket + "/deployment/ /opt/admosa/deploy/ --region " + $region + " --only-show-errors"),
               "chmod 0755 /opt/admosa/deploy/scripts/*.sh",
               ("/opt/admosa/deploy/scripts/deploy.sh " + $image)

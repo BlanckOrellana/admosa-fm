@@ -278,7 +278,7 @@ Use el entorno protegido y el flujo de trabajo para los cambios normales. Si un 
 aws ssm send-command --region us-east-2 \
   --instance-ids <instance-id> \
   --document-name AWS-RunShellScript \
-  --parameters 'commands=["set -euo pipefail","IMAGE=$(cat /opt/admosa/current_image)","/opt/admosa/deploy/scripts/deploy.sh \"$IMAGE\""]'
+  --parameters 'commands=["set -eu","IMAGE=$(cat /opt/admosa/current_image)","/opt/admosa/deploy/scripts/deploy.sh \"$IMAGE\""]'
 ```
 
 No pase secretos en los parámetros del comando SSM. El host los obtiene él mismo de SSM Parameter Store. Evite despliegues concurrentes; el flujo de trabajo y el host único asumen un despliegue a la vez.
