@@ -12,6 +12,15 @@ locals {
     ? var.github_oidc_provider_arn
     : aws_iam_openid_connect_provider.github[0].arn
   )
+
+  github_subject = format(
+    "repo:%s@%s/%s@%s:environment:%s",
+    split("/", var.github_repository)[0],
+    var.github_owner_id,
+    split("/", var.github_repository)[1],
+    var.github_repository_id,
+    var.environment,
+  )
 }
 
 resource "aws_ecr_repository" "app" {
@@ -193,7 +202,7 @@ data "aws_iam_policy_document" "github_assume" {
     condition {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repository}:environment:${var.environment}"]
+      values   = [local.github_subject]
     }
   }
 }

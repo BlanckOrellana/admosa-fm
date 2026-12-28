@@ -7,6 +7,8 @@ use_sslip_domain    = true
 # domain            = "admosa.example.com"
 bucket_name         = "admosa-demo-files-example"
 github_repository   = "your-org/admosa"
+github_owner_id     = "12345678"
+github_repository_id = "123456789"
 instance_type       = "t3.small"
 ssm_parameter_prefix = "/admosa/demo"
 

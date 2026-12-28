@@ -110,7 +110,7 @@ Edite `terraform.tfvars`; como mínimo configure:
 - `project_name` (predeterminado `admosa`) y `environment` (predeterminado `demo`)
 - `use_sslip_domain` (`true` para el hostname temporal derivado de la EIP) o `domain` (nombre de host público, sin esquema; requerido cuando `use_sslip_domain` es `false`)
 - `bucket_name` (bucket S3 privado único globalmente; también se usa para archivos, respaldos y activos de despliegue)
-- `github_repository` (`owner/repository` permitido por el rol de despliegue)
+- `github_repository` (`owner/repository` permitido por el rol de despliegue), `github_owner_id` y `github_repository_id` (IDs numéricos inmutables de GitHub; consulte `gh api repos/<owner>/<repo> --jq '{id, owner_id: .owner.id}'`)
 - `github_oidc_provider_arn` opcional (configure el ARN de un proveedor OIDC de GitHub existente si ya existe uno en la cuenta; de lo contrario déjelo null y Terraform creará uno)
 - `instance_type` opcional (predeterminado `t3.small`), `ami_id` (null selecciona la última Canonical Ubuntu 24.04), `ssm_parameter_prefix` (predeterminado `/admosa/demo`), `alarm_actions` (ARN de temas SNS)
 
@@ -236,7 +236,7 @@ Estos valores no son secretos, pero deben limitarse al entorno/repositorio.
 El módulo de identidad de Terraform crea un proveedor OIDC de GitHub si `github_oidc_provider_arn` es null, más un rol de despliegue cuya política de confianza se restringe a:
 
 - `aud` = `sts.amazonaws.com`
-- `sub` = `repo:<owner>/<repository>:environment:<environment>`
+- `sub` = `repo:<owner>@<github_owner_id>/<repository>@<github_repository_id>:environment:<environment>`
 
 El rol solo puede enviar imágenes al repositorio ECR de la aplicación, escribir solo en `deployment/*` dentro del bucket de despliegue, enviar comandos `AWS-RunShellScript` a instancias etiquetadas con el proyecto/entorno y leer el estado de invocación de comandos. No puede leer archivos de aplicación ni respaldos de base de datos.
 

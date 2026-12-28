@@ -42,6 +42,8 @@ module "identity" {
   host_log_group_name      = local.host_log_group_name
   metric_namespace         = local.metric_namespace
   github_repository        = var.github_repository
+  github_owner_id          = var.github_owner_id
+  github_repository_id     = var.github_repository_id
   github_oidc_provider_arn = var.github_oidc_provider_arn
 }
 
