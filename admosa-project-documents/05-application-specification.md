@@ -1038,7 +1038,7 @@ Required settings/config:
 | `DJANGO_ALLOWED_HOSTS` | Comma-separated allowed hostnames |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | HTTPS origins for the public hostname |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | PostgreSQL connection |
-| `AWS_REGION` | AWS region, pinned to `eu-west-1` by Terraform |
+| `AWS_REGION` | AWS region, pinned to `us-east-2` by Terraform |
 | `S3_BUCKET_NAME` | Private object bucket |
 | `S3_ENDPOINT_URL` | Optional endpoint override for local/test S3-compatible service; unset in production |
 | `DEMO_USER_PASSWORD` | Fictitious non-admin fixture password for `seed_demo` |

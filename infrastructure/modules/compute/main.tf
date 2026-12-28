@@ -1,3 +1,7 @@
+locals {
+  effective_domain = var.use_sslip_domain ? "${replace(aws_eip.app.public_ip, ".", "-")}.sslip.io" : coalesce(var.domain, "invalid.invalid")
+}
+
 data "aws_ami" "ubuntu" {
   count = var.ami_id == null ? 1 : 0
 
@@ -26,12 +30,11 @@ data "aws_ami" "ubuntu" {
 }
 
 resource "aws_instance" "app" {
-  ami                         = var.ami_id != null ? var.ami_id : data.aws_ami.ubuntu[0].id
-  instance_type               = var.instance_type
-  subnet_id                   = var.subnet_id
-  vpc_security_group_ids      = [var.security_group_id]
-  iam_instance_profile        = var.instance_profile_name
-  associate_public_ip_address = false
+  ami                    = var.ami_id != null ? var.ami_id : data.aws_ami.ubuntu[0].id
+  instance_type          = var.instance_type
+  subnet_id              = var.subnet_id
+  vpc_security_group_ids = [var.security_group_id]
+  iam_instance_profile   = var.instance_profile_name
 
   metadata_options {
     http_endpoint = "enabled"
@@ -51,7 +54,7 @@ resource "aws_instance" "app" {
     deploy_prefix        = var.deploy_prefix
     project_name         = var.project_tag
     environment          = var.environment
-    domain               = var.domain
+    domain               = local.effective_domain
     ssm_parameter_prefix = var.ssm_parameter_prefix
     web_log_group_name   = var.web_log_group_name
     proxy_log_group_name = var.proxy_log_group_name
@@ -67,6 +70,11 @@ resource "aws_instance" "app" {
   }
 
   lifecycle {
+    precondition {
+      condition     = var.use_sslip_domain || try(trimspace(var.domain) != "", false)
+      error_message = "Set domain to a public hostname or enable use_sslip_domain."
+    }
+
     prevent_destroy = true
   }
 }

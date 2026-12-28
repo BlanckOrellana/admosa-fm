@@ -165,7 +165,7 @@ Production settings (`config.settings.production`) require these environment var
 | `POSTGRES_DB`, `POSTGRES_USER` | Database name/user | Host non-secret `config.env` |
 | `POSTGRES_PASSWORD` | Database password | SSM SecureString `postgres_password` |
 | `POSTGRES_HOST`, `POSTGRES_PORT` | Docker database endpoint | Compose (`db:5432`) |
-| `AWS_REGION` | AWS region (`eu-west-1`) | Host `config.env` |
+| `AWS_REGION` | AWS region (`us-east-2`) | Host `config.env` |
 | `S3_BUCKET_NAME` | Private file/backup/deployment bucket | Host `config.env` |
 | `S3_ENDPOINT_URL` | Optional S3-compatible endpoint (blank in AWS) | Host `config.env` |
 | `DEMO_USER_PASSWORD` | Seed password for non-admin demo users | SSM SecureString `demo_user_password` |
@@ -196,7 +196,7 @@ docker compose --env-file deploy/.env \
 Deployment is documented end-to-end in [docs/operations.md](docs/operations.md):
 
 1. Apply `infrastructure/bootstrap` to create the encrypted, versioned Terraform state bucket and DynamoDB lock table.
-2. Configure DNS, then apply `infrastructure/environments/demo` (`eu-west-1`, Terraform `1.9.8`, AWS provider `5.82.2`).
+2. Configure DNS (or set `use_sslip_domain = true` for a temporary `sslip.io` hostname), then apply `infrastructure/environments/demo` (`us-east-2`, Terraform `1.9.8`, AWS provider `5.82.2`).
 3. Create the four SSM SecureString parameters under `/admosa/demo/`.
 4. Configure GitHub repository/environment variables and enable the `main` branch deployment.
 5. Merge to `main`; the pipeline runs checks, builds and pushes an immutable SHA image, sends a deployment command through SSM, runs pre-deployment backup, migrations, `seed_demo`, health checks, and the public smoke test.
@@ -244,7 +244,7 @@ Local verification performed in this repository:
 - Daily logical database backup target is 24-hour RPO; backups are retained 30 days. EBS persistence is not a backup.
 - No automatic file/audit purge or S3 object deletion; logical deletion and audit rows are retained indefinitely for the demo.
 - No malware scanning pipeline; file-type and content-signature validation only.
-- Caddy uses automatic HTTPS; a purchased domain is preferred. `sslip.io` is an explicitly temporary fallback.
+- Caddy uses automatic HTTPS; a purchased domain is preferred. `sslip.io` is an explicitly temporary fallback enabled with `use_sslip_domain = true`, which derives the hostname from the Elastic IP in one Terraform apply.
 - HSTS stays disabled until HTTPS/certificate issuance is externally verified, then can be enabled through configuration.
 - CloudWatch alarms have no notification actions unless `alarm_actions` is supplied with an SNS topic ARN.
 - CI/CD workflows are defined in the repository but have not executed against a GitHub remote or AWS account in this environment.

@@ -64,13 +64,13 @@ def admin_user(make_user):
 @pytest.fixture
 def s3_bucket(settings):
     settings.S3_BUCKET_NAME = "admosa-test-bucket"
-    settings.AWS_REGION = "eu-west-1"
+    settings.AWS_REGION = "us-east-2"
     settings.S3_ENDPOINT_URL = None
     with mock_aws():
-        client = boto3.client("s3", region_name="eu-west-1")
+        client = boto3.client("s3", region_name="us-east-2")
         client.create_bucket(
             Bucket=settings.S3_BUCKET_NAME,
-            CreateBucketConfiguration={"LocationConstraint": "eu-west-1"},
+            CreateBucketConfiguration={"LocationConstraint": "us-east-2"},
         )
         yield client
 

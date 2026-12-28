@@ -12,6 +12,7 @@ locals {
     "compose.aws.yaml"      = "${local.repo_root}/deploy/compose.aws.yaml"
     "Caddyfile"             = "${local.repo_root}/deploy/Caddyfile"
     "scripts/lib.sh"        = "${local.repo_root}/scripts/lib.sh"
+    "scripts/compose.sh"    = "${local.repo_root}/scripts/compose.sh"
     "scripts/deploy.sh"     = "${local.repo_root}/scripts/deploy.sh"
     "scripts/rollback.sh"   = "${local.repo_root}/scripts/rollback.sh"
     "scripts/backup-db.sh"  = "${local.repo_root}/scripts/backup-db.sh"
@@ -77,6 +78,7 @@ module "compute" {
   bucket_name           = module.storage.bucket_name
   deploy_prefix         = local.deploy_prefix
   domain                = var.domain
+  use_sslip_domain      = var.use_sslip_domain
   ssm_parameter_prefix  = var.ssm_parameter_prefix
   web_log_group_name    = local.web_log_group_name
   proxy_log_group_name  = local.proxy_log_group_name

@@ -91,7 +91,7 @@ baseline is:
     separate bootstrap state infrastructure and a `demo` environment.
 -   Pin Python 3.12, Django 5.2 LTS, PostgreSQL 16, Ubuntu 24.04 LTS,
     Caddy 2.x, Terraform 1.x at an exact stable version, AWS provider 5.x,
-    and region `eu-west-1`.
+    and region `us-east-2`.
 -   Managers have no home area; manager-uploaded files have
     `area_id_at_upload = NULL`. Area deactivation is blocked while active
     standard users or area managers are assigned to it.
@@ -312,7 +312,7 @@ organizational information in object keys.
 -   Python 3.12, Django 5.2 LTS, and PostgreSQL 16; pin package majors and
     exact patches in lock files and images.
 -   Terraform 1.x pinned to an exact current stable version, AWS provider
-    5.x, region `eu-west-1` unless a later decision changes it.
+    5.x, region `us-east-2` unless a later decision changes it.
 -   Docker Engine and Docker Compose plugin.
 -   Caddy as the only publicly exposed container.
 -   Gunicorn as Django's WSGI server.

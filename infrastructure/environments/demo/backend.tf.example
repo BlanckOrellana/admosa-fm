@@ -4,7 +4,7 @@ terraform {
     # outputs of infrastructure/bootstrap. Never commit backend.tf or state.
     bucket         = "REPLACE_WITH_STATE_BUCKET_NAME"
     key            = "admosa/demo/terraform.tfstate"
-    region         = "eu-west-1"
+    region         = "us-east-2"
     encrypt        = true
     dynamodb_table = "REPLACE_WITH_STATE_LOCK_TABLE"
   }

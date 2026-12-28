@@ -1,9 +1,10 @@
 # Example variable values. Replace placeholders locally; never commit terraform.tfvars
 # if it contains sensitive or account-specific values.
-aws_region          = "eu-west-1"
+aws_region          = "us-east-2"
 project_name        = "admosa"
 environment         = "demo"
-domain              = "admosa.example.com"
+use_sslip_domain    = true
+# domain            = "admosa.example.com"
 bucket_name         = "admosa-demo-files-example"
 github_repository   = "your-org/admosa"
 instance_type       = "t3.small"

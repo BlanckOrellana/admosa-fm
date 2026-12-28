@@ -199,11 +199,11 @@ Con las mismas variables de entorno de PostgreSQL más credenciales arbitrarias 
 moto_server -p 5000
 
 # Terminal 2: crear un bucket local una vez
-python -c "import boto3; boto3.client('s3', endpoint_url='http://127.0.0.1:5000', region_name='eu-west-1', aws_access_key_id='testing', aws_secret_access_key='testing').create_bucket(Bucket='admosa-local', CreateBucketConfiguration={'LocationConstraint':'eu-west-1'})"
+python -c "import boto3; boto3.client('s3', endpoint_url='http://127.0.0.1:5000', region_name='us-east-2', aws_access_key_id='testing', aws_secret_access_key='testing').create_bucket(Bucket='admosa-local', CreateBucketConfiguration={'LocationConstraint':'us-east-2'})"
 
 # En la terminal de la app (active .venv, configure el entorno de Postgres como arriba)
 export DJANGO_SETTINGS_MODULE=config.settings.local
-export AWS_REGION=eu-west-1 S3_BUCKET_NAME=admosa-local S3_ENDPOINT_URL=http://127.0.0.1:5000
+export AWS_REGION=us-east-2 S3_BUCKET_NAME=admosa-local S3_ENDPOINT_URL=http://127.0.0.1:5000
 export AWS_ACCESS_KEY_ID=testing AWS_SECRET_ACCESS_KEY=testing
 cd application
 python manage.py migrate

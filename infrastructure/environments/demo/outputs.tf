@@ -1,6 +1,11 @@
 output "public_url" {
   description = "Public HTTPS URL once DNS points at the Elastic IP and Caddy obtains a certificate."
-  value       = "https://${var.domain}"
+  value       = "https://${module.compute.public_domain}"
+}
+
+output "public_domain" {
+  description = "Effective public hostname used by Caddy and Django."
+  value       = module.compute.public_domain
 }
 
 output "instance_id" {

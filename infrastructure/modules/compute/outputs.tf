@@ -6,6 +6,10 @@ output "public_ip" {
   value = aws_eip.app.public_ip
 }
 
+output "public_domain" {
+  value = local.effective_domain
+}
+
 output "public_dns" {
   value = aws_eip.app.public_dns
 }

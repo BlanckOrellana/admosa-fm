@@ -39,8 +39,8 @@ jobs:
       POSTGRES_DB: admosa
       POSTGRES_USER: admosa
       POSTGRES_PASSWORD: test-only-database-password
-      AWS_REGION: eu-west-1
-      AWS_DEFAULT_REGION: eu-west-1
+      AWS_REGION: us-east-2
+      AWS_DEFAULT_REGION: us-east-2
       AWS_ACCESS_KEY_ID: testing
       AWS_SECRET_ACCESS_KEY: testing
       AWS_SECURITY_TOKEN: testing
@@ -91,7 +91,7 @@ jobs:
         run: docker build -f application/Dockerfile -t "admosa-web:${{ github.sha }}" .
 
       - name: Scan container image with Trivy
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: "admosa-web:${{ github.sha }}"
           format: table
@@ -130,7 +130,7 @@ jobs:
           : "${DEPLOY_BUCKET:?set repository variable DEPLOY_BUCKET_NAME}"
           : "${INSTANCE_ID:?set repository variable AWS_INSTANCE_ID}"
           : "${PUBLIC_DOMAIN:?set repository variable PUBLIC_DOMAIN}"
-          test "$AWS_REGION" = "eu-west-1"
+          test "$AWS_REGION" = "us-east-2"
           test -n "$GITHUB_SHA"
 
       - name: Assume deployment role through GitHub OIDC

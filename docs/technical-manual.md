@@ -5,7 +5,7 @@ Este manual describe la arquitectura implementada, el modelo de datos, el modelo
 ## 1. Alcance, supuestos y documentos fuente
 
 - Sistema: aplicación web de demostración de tenant único para gestión de archivos con alcance por rol y área.
-- Tiempo de ejecución: Django 5.2.20 sobre Python 3.12.11, PostgreSQL 16.4, Caddy 2.8.4, imagen de ejecución Docker Compose 2.29.7, Terraform 1.9.8 / proveedor AWS 5.82.2 para `eu-west-1`.
+- Tiempo de ejecución: Django 5.2.20 sobre Python 3.12.11, PostgreSQL 16.4, Caddy 2.8.4, imagen de ejecución Docker Compose 2.29.7, Terraform 1.9.8 / proveedor AWS 5.82.2 para `us-east-2`.
 - Requisitos fuente: [requisitos](../admosa-project-documents/01-requirements.md), [propuesta de arquitectura](../admosa-project-documents/03-architecture-proposal.md), [registro de ADR](../admosa-project-documents/04-architecture-decision-log.md) y [especificación de la aplicación](../admosa-project-documents/05-application-specification.md).
 - Procedimientos operativos: [guía de operaciones](operations.md). Pasos de aceptación basados en roles: [lista de verificación de humo](smoke-test-checklist.md).
 
@@ -145,7 +145,7 @@ Responsabilidades:
 
 ```mermaid
 flowchart TB
-    subgraph AWS[Cuenta de AWS - eu-west-1]
+    subgraph AWS[Cuenta de AWS - us-east-2]
         GH[GitHub Actions<br/>rol de despliegue asumido por OIDC]
         ECR[Repositorio ECR<br/>etiquetas SHA inmutables]
         subgraph VPC[VPC + subred pública]
@@ -432,7 +432,7 @@ El Compose de producción requiere estas (los secretos solo provienen de SSM al 
 | `POSTGRES_PASSWORD` | Sí | SSM `postgres_password` |
 | `POSTGRES_HOST` | Sí | `db` en Compose |
 | `POSTGRES_PORT` | Sí | `5432` en Compose |
-| `AWS_REGION` | Sí | `eu-west-1` |
+| `AWS_REGION` | Sí | `us-east-2` |
 | `S3_BUCKET_NAME` | Sí | Nombre del bucket privado de salida de Terraform |
 | `S3_ENDPOINT_URL` | No | Vacío en AWS; endpoint opcional compatible con S3 para uso local |
 | `DEMO_USER_PASSWORD` | Sí (siembra) | SSM `demo_user_password`; solo siembra, sin valor predeterminado comprometido |

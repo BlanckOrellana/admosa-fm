@@ -1,11 +1,11 @@
 variable "aws_region" {
-  description = "AWS region; ADMOSA pins eu-west-1."
+  description = "AWS region; ADMOSA pins us-east-2."
   type        = string
-  default     = "eu-west-1"
+  default     = "us-east-2"
 
   validation {
-    condition     = var.aws_region == "eu-west-1"
-    error_message = "The architecture baseline pins the AWS region to eu-west-1."
+    condition     = var.aws_region == "us-east-2"
+    error_message = "The architecture baseline pins the AWS region to us-east-2."
   }
 }
 
@@ -32,13 +32,20 @@ variable "environment" {
 }
 
 variable "domain" {
-  description = "Public DNS hostname for Caddy HTTPS (without scheme)."
+  description = "Public DNS hostname for Caddy HTTPS (without scheme). Required unless use_sslip_domain is true."
   type        = string
+  default     = null
 
   validation {
-    condition     = can(regex("^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$", var.domain))
+    condition     = var.domain == null || can(regex("^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$", var.domain))
     error_message = "domain must be a hostname without scheme, path, or spaces."
   }
+}
+
+variable "use_sslip_domain" {
+  description = "Derive the public hostname from the Elastic IP using sslip.io instead of supplying domain."
+  type        = bool
+  default     = false
 }
 
 variable "bucket_name" {

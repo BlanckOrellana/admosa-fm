@@ -174,7 +174,7 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 2_621_440
 FILE_UPLOAD_PERMISSIONS = 0o600
 MAX_UPLOAD_SIZE = 20 * 1024 * 1024
 
-AWS_REGION = os.environ.get("AWS_REGION", "eu-west-1")
+AWS_REGION = os.environ.get("AWS_REGION", "us-east-2")
 S3_BUCKET_NAME = os.environ.get("S3_BUCKET_NAME", "")
 S3_ENDPOINT_URL = os.environ.get("S3_ENDPOINT_URL") or None
 

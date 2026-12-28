@@ -2,7 +2,7 @@
 
 Esta guía cubre el aprovisionamiento inicial de AWS, el despliegue, la verificación, el respaldo y la recuperación, la reversión, el monitoreo, la habilitación de HSTS y la solución de problemas para el entorno de demostración de un solo host.
 
-La infraestructura **no** se ha aplicado y no se ha verificado ningún entorno público desde este espacio de trabajo. Los comandos siguientes están escritos para una cuenta de AWS en `eu-west-1` y deben ser ejecutados por un operador con los permisos de AWS requeridos.
+La infraestructura **no** se ha aplicado y no se ha verificado ningún entorno público desde este espacio de trabajo. Los comandos siguientes están escritos para una cuenta de AWS en `us-east-2` y deben ser ejecutados por un operador con los permisos de AWS requeridos.
 
 ## 1. Arquitectura de despliegue y límites de seguridad
 
@@ -80,7 +80,7 @@ Mantenga los archivos de estado de bootstrap fuera de línea o en una ubicación
 
 Preferido: elija un dominio o subdominio que controle, por ejemplo `admosa.example.com`, y planifique crear un registro A que apunte a la IP elástica después del primer apply.
 
-Alternativa temporal cuando no hay dominio disponible: `sslip.io` deriva un nombre de host a partir de la IP reemplazando los puntos por guiones (por ejemplo `203-0-113-10.sslip.io`). La IP elástica no se conoce hasta que Terraform la asigna, así que esta alternativa requiere un apply inicial dirigido para obtener la EIP, luego actualizar `domain` y aplicar de nuevo (lo que reemplaza la instancia porque el user data contiene el dominio). Después de ese reemplazo, actualice la variable `AWS_INSTANCE_ID` de GitHub y cualquier referencia de alarma/panel al nuevo ID de instancia. Trate esta ruta como temporal y no de producción.
+Alternativa temporal cuando no hay dominio disponible: `sslip.io` deriva un nombre de host a partir de la IP elástica reemplazando los puntos por guiones (por ejemplo `203-0-113-10.sslip.io`). Con `use_sslip_domain = true`, Terraform crea primero la EIP y deriva el hostname en el mismo apply, por lo que no requiere un segundo apply ni reemplaza la instancia. No cree un registro DNS; use `terraform output public_domain` para configurar `PUBLIC_DOMAIN` en GitHub. Como el hostname queda embebido en el user data y la instancia/EIP tienen `prevent_destroy`, cambiar más tarde a un dominio real requiere un cambio deliberado de Terraform. Trate esta ruta como temporal y no de producción; `sslip.io` comparte límites de emisión ACME con otros usuarios.
 
 ### 4.2 Configuración de Terraform
 
@@ -97,7 +97,7 @@ terraform {
   backend "s3" {
     bucket         = "<state bucket from bootstrap>"
     key            = "admosa/demo/terraform.tfstate"
-    region         = "eu-west-1"
+    region         = "us-east-2"
     encrypt        = true
     dynamodb_table = "admosa-terraform-locks"
   }
@@ -106,8 +106,9 @@ terraform {
 
 Edite `terraform.tfvars`; como mínimo configure:
 
+- `aws_region` (predeterminado y fijado en `us-east-2`)
 - `project_name` (predeterminado `admosa`) y `environment` (predeterminado `demo`)
-- `domain` (nombre de host público, sin esquema)
+- `use_sslip_domain` (`true` para el hostname temporal derivado de la EIP) o `domain` (nombre de host público, sin esquema; requerido cuando `use_sslip_domain` es `false`)
 - `bucket_name` (bucket S3 privado único globalmente; también se usa para archivos, respaldos y activos de despliegue)
 - `github_repository` (`owner/repository` permitido por el rol de despliegue)
 - `github_oidc_provider_arn` opcional (configure el ARN de un proveedor OIDC de GitHub existente si ya existe uno en la cuenta; de lo contrario déjelo null y Terraform creará uno)
@@ -131,6 +132,7 @@ Salidas importantes:
 
 ```bash
 terraform output public_ip
+terraform output public_domain
 terraform output public_url
 terraform output instance_id
 terraform output ecr_repository_url
@@ -158,10 +160,11 @@ Caddy obtendrá y renovará un certificado de Let's Encrypt después de que el D
 
 Si no hay dominio disponible:
 
-1. Configure temporalmente `domain` con un marcador de posición sintácticamente válido en `terraform.tfvars` y ejecute un apply dirigido para asignar la EIP y las dependencias de la instancia, u obtenga la EIP de otra manera. Revise cuidadosamente el comportamiento del apply dirigido; las operaciones dirigidas pueden omitir recursos.
-2. Lea `terraform output public_ip`, configure `domain = "<ip-with-dashes>.sslip.io"` en `terraform.tfvars` y ejecute `terraform plan`/`terraform apply`.
-3. Como el user data incluye el dominio, la instancia se reemplaza; vuelva a leer `terraform output instance_id`, actualice la variable `AWS_INSTANCE_ID` de GitHub y actualice cualquier referencia de SNS/alarma.
-4. Documente el nombre de host como temporal en las notas de evaluación. No lo trate como una titularidad de producción.
+1. Configure `use_sslip_domain = true` en `terraform.tfvars` y omita `domain`.
+2. Ejecute `terraform init`, `validate`, `plan` y `apply` normalmente. Terraform crea primero la EIP y deriva el hostname `<ip-elástica-con-guiones>.sslip.io` en el mismo apply, usándolo en user data, Caddy y Django.
+3. Lea `terraform output public_domain` y use ese valor para `PUBLIC_DOMAIN` en GitHub. No hay un segundo apply ni reemplazo de instancia.
+4. Verifique la resolución con `dig +short <public_domain>`. Debe devolver `public_ip`. No cree un registro DNS manual.
+5. Documente el nombre de host como temporal en las notas de evaluación. No lo trate como una titularidad de producción.
 
 ## 5. Crear parámetros SSM SecureString
 
@@ -175,7 +178,7 @@ La aplicación los obtiene al momento del despliegue mediante el rol de instanci
 Ejemplo con AWS CLI (ejecutar desde una estación de trabajo de operador; evite poner valores secretos reales en el historial de shell):
 
 ```bash
-export AWS_REGION=eu-west-1
+export AWS_REGION=us-east-2
 export PREFIX=/admosa/demo
 
 # Generación de ejemplo; capture o entregue de forma segura.
@@ -203,7 +206,7 @@ unset ADMIN_PASS
 Verifique solo metadatos, no valores:
 
 ```bash
-aws ssm get-parameters-by-path --region eu-west-1 --path "$PREFIX" \
+aws ssm get-parameters-by-path --region us-east-2 --path "$PREFIX" \
   --query 'Parameters[].{Name:Name,Type:Type}' --output table
 ```
 
@@ -219,12 +222,12 @@ Cree un entorno de GitHub llamado `demo` (recomendado: agregar revisores obligat
 
 | Variable de GitHub | Valor |
 |---|---|
-| `AWS_REGION` | `eu-west-1` |
+| `AWS_REGION` | `us-east-2` |
 | `AWS_DEPLOY_ROLE_ARN` | `terraform output github_deploy_role_arn` |
 | `ECR_REPOSITORY_URL` | `terraform output ecr_repository_url` |
 | `DEPLOY_BUCKET_NAME` | `terraform output files_bucket_name` |
 | `AWS_INSTANCE_ID` | `terraform output instance_id` |
-| `PUBLIC_DOMAIN` | valor de dominio de `terraform output` (sin esquema) |
+| `PUBLIC_DOMAIN` | `terraform output public_domain` (sin esquema) |
 
 Estos valores no son secretos, pero deben limitarse al entorno/repositorio.
 
@@ -243,7 +246,7 @@ Proteja `main` y exija revisión de pull request; el flujo de trabajo no está c
 
 El flujo de trabajo manual `Terraform` (`workflow_dispatch`) ejecuta `terraform fmt`, validación y un trabajo `plan` de AWS. Requiere un rol existente confiado por OIDC de GitHub (por ejemplo, un rol de plan administrado por separado) y variables en el entorno `infrastructure`:
 
-- `AWS_REGION=eu-west-1`, `PROJECT_NAME`, `ENVIRONMENT`, `PUBLIC_DOMAIN`
+- `AWS_REGION=us-east-2`, `PROJECT_NAME`, `ENVIRONMENT`, `PUBLIC_DOMAIN`
 - `DEPLOY_BUCKET_NAME`, `SSM_PARAMETER_PREFIX`, `INSTANCE_TYPE`
 - `TERRAFORM_PLAN_ROLE_ARN`, `TF_STATE_BUCKET`, `TF_STATE_LOCK_TABLE`
 
@@ -272,7 +275,7 @@ Use el entorno protegido y el flujo de trabajo para los cambios normales. Si un 
 
 ```bash
 # Ejemplo mediante SSM Run Command; ID de instancia de la salida de Terraform.
-aws ssm send-command --region eu-west-1 \
+aws ssm send-command --region us-east-2 \
   --instance-ids <instance-id> \
   --document-name AWS-RunShellScript \
   --parameters 'commands=["set -euo pipefail","IMAGE=$(cat /opt/admosa/current_image)","/opt/admosa/deploy/scripts/deploy.sh \"$IMAGE\""]'
@@ -298,7 +301,7 @@ No pase secretos en los parámetros del comando SSM. El host los obtiene él mis
 No se expone SSH. Use SSM Session Manager:
 
 ```bash
-aws ssm start-session --region eu-west-1 --target <instance-id>
+aws ssm start-session --region us-east-2 --target <instance-id>
 ```
 
 En el host:
@@ -323,9 +326,9 @@ Terraform crea grupos de registros con retención de 30 días:
 - `/admosa/demo/host` — flujos de CloudWatch Agent para `/var/log/admosa-bootstrap.log` y `/var/log/admosa-backup.log`
 
 ```bash
-aws logs tail /admosa/demo/web --follow --region eu-west-1
-aws logs tail /admosa/demo/proxy --follow --region eu-west-1
-aws logs tail /admosa/demo/host --follow --region eu-west-1
+aws logs tail /admosa/demo/web --follow --region us-east-2
+aws logs tail /admosa/demo/proxy --follow --region us-east-2
+aws logs tail /admosa/demo/host --follow --region us-east-2
 ```
 
 Los registros incluyen ID de solicitudes y campos estructurados. No registre contraseñas, ID de sesión, cookies, encabezados de autorización, contenido de archivos ni claves de objeto S3. El acceso a CloudWatch debe restringirse a operadores.
@@ -404,7 +407,7 @@ Respaldo manual:
 Verifique los objetos de respaldo (credenciales AWS del operador):
 
 ```bash
-aws s3 ls s3://<bucket>/database-backups/ --region eu-west-1
+aws s3 ls s3://<bucket>/database-backups/ --region us-east-2
 ```
 
 ### 10.2 Restauración en una base de datos nueva (ruta preferida de verificación/recuperación)
@@ -432,7 +435,7 @@ El cambio de tráfico, si es necesario, es una decisión del operador: detenga e
 El versionado de S3 está habilitado y la aplicación nunca llama a `DeleteObject`; la eliminación lógica conserva los objetos. Si un operador debe recuperar una versión de objeto sobrescrita o faltante, use un operador privilegiado de AWS para inspeccionar las versiones:
 
 ```bash
-aws s3api list-object-versions --bucket <bucket> --prefix objects/ --region eu-west-1
+aws s3api list-object-versions --bucket <bucket> --prefix objects/ --region us-east-2
 ```
 
 La política del bucket niega explícitamente el acceso a `objects/*` (incluidos Get/Put/Delete) a principales que no sean el rol de la aplicación, así que la recuperación requiere un cambio autorizado de la política del bucket o un flujo controlado del rol de la aplicación. Registre el cambio, restaure solo la versión prevista y restaure la política de inmediato. No exponga claves de objeto ni URLs prefirmadas a los usuarios finales. La demostración no tiene purga automática ni replicación de archivos; los requisitos de producción deben definir replicación y retención según RPO/RTO.

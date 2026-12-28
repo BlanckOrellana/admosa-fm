@@ -1,11 +1,11 @@
 variable "aws_region" {
   description = "AWS region for Terraform state resources."
   type        = string
-  default     = "eu-west-1"
+  default     = "us-east-2"
 
   validation {
-    condition     = var.aws_region == "eu-west-1"
-    error_message = "The ADMOSA baseline pins the AWS region to eu-west-1."
+    condition     = var.aws_region == "us-east-2"
+    error_message = "The ADMOSA baseline pins the AWS region to us-east-2."
   }
 }
 
