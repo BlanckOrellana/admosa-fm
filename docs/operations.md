@@ -2,7 +2,7 @@
 
 Esta guía cubre el aprovisionamiento inicial de AWS, el despliegue, la verificación, el respaldo y la recuperación, la reversión, el monitoreo, la habilitación de HSTS y la solución de problemas para el entorno de demostración de un solo host.
 
-La infraestructura **no** se ha aplicado y no se ha verificado ningún entorno público desde este espacio de trabajo. Los comandos siguientes están escritos para una cuenta de AWS en `us-east-2` y deben ser ejecutados por un operador con los permisos de AWS requeridos.
+La infraestructura de demostración fue aplicada en AWS (`us-east-2`) y el entorno público se verificó el 28 de diciembre de 2026 (HTTPS, prueba de humo, HSTS, respaldo/restauración y observabilidad). Los comandos siguientes documentan el procedimiento reproducible para esa cuenta y para aprovisionar otro entorno; deben ser ejecutados por un operador con los permisos de AWS requeridos.
 
 ## 1. Arquitectura de despliegue y límites de seguridad
 
@@ -33,7 +33,7 @@ Límites y supuestos:
 - Ningún valor secreto se almacena en variables de Terraform, estado de Terraform, user data ni `config.env`.
 - Objetivo de respaldo diario de base de datos: RPO de 24 horas, retención de 30 días. La persistencia de EBS no es un respaldo.
 - La política del bucket niega el acceso a `objects/*` a roles que no sean la aplicación; la eliminación/retención de objetos no se expone a través de la aplicación.
-- El nombre de host público debe apuntar a la IP elástica antes de que Caddy pueda emitir un certificado. HSTS está deshabilitado de forma predeterminada hasta verificar HTTPS.
+- El nombre de host público debe apuntar a la IP elástica antes de que Caddy pueda emitir un certificado. HSTS está deshabilitado de forma predeterminada hasta verificar HTTPS; en la demo desplegada se habilitó `DJANGO_SECURE_HSTS_SECONDS=3600` tras verificar el certificado y la prueba de humo.
 
 ## 2. Requisitos previos
 
@@ -364,7 +364,7 @@ Luego realice la lista manual basada en roles en [smoke-test-checklist.md](smoke
 
 ### 9.2 Habilitación de HSTS (solo después de verificar HTTPS)
 
-HSTS es intencionalmente `0` de forma predeterminada para que se pueda verificar el acceso HTTP simple y corregir el certificado antes de que los navegadores fijen HTTPS. Habilítelo solo después de confirmar un certificado válido y acceso HTTPS externo:
+HSTS es intencionalmente `0` de forma predeterminada para que se pueda verificar el acceso HTTP simple y corregir el certificado antes de que los navegadores fijen HTTPS. En el entorno de demostración desplegado se validó el certificado, la redirección HTTP→HTTPS y la prueba de humo, y se habilitó `DJANGO_SECURE_HSTS_SECONDS=3600` en el host. Habilítelo solo después de confirmar un certificado válido y acceso HTTPS externo:
 
 1. Conéctese mediante SSM Session Manager.
 2. Edite `/opt/admosa/config.env` y configure primero `DJANGO_SECURE_HSTS_SECONDS=3600` (valor corto para validación).

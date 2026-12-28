@@ -170,7 +170,7 @@ Production settings (`config.settings.production`) require these environment var
 | `S3_ENDPOINT_URL` | Optional S3-compatible endpoint (blank in AWS) | Host `config.env` |
 | `DEMO_USER_PASSWORD` | Seed password for non-admin demo users | SSM SecureString `demo_user_password` |
 | `DEMO_ADMIN_PASSWORD` | Seed password for demo administrator | SSM SecureString `demo_admin_password` |
-| `DJANGO_SECURE_HSTS_SECONDS` | HSTS max-age; default `0` until HTTPS is verified | Host `config.env` |
+| `DJANGO_SECURE_HSTS_SECONDS` | HSTS max-age; default `0` until HTTPS is verified; the verified demo host uses `3600` | Host `config.env` |
 
 The host-side `config.env` contains no secrets and is created with mode `0644`; secrets are fetched at deployment time from SSM Parameter Store using the EC2 instance role. See [deploy/.env.example](deploy/.env.example) for local Compose placeholders.
 
@@ -211,22 +211,18 @@ Then execute the manual role-based checklist in [docs/smoke-test-checklist.md](d
 
 ## Verification status
 
-Local verification performed in this repository:
+Verification completed for the deployed demo (`us-east-2`, `https://13-185-243-149.sslip.io`):
 
-- `pytest -q`: **82 passed** (PostgreSQL 16 + `moto` S3; includes authorization, authentication, file validation/access, audit immutability, user/area administration, and seed tests)
-- `ruff format --check application` and `ruff check application`: passed
-- `bandit` (application code, tests excluded): passed
-- `pip-audit --local`: no known vulnerabilities in the installed environment
-- `shellcheck -x scripts/*.sh`: passed
-- `terraform fmt -check -recursive infrastructure`: passed
-- `terraform init -backend=false` and `terraform validate` for bootstrap and demo: passed
-- Caddy `validate` for `deploy/Caddyfile`: valid (one advisory warning for the explicit `X-Forwarded-For` overwrite)
-- Docker Compose config parsing for local + AWS override: passed
-- Docker image build and local Compose runtime (`compose.yaml` + `compose.local.yaml`): passed with PostgreSQL 16 and moto S3; HTTPS health check, login, upload/download, validation, and role scoping verified
-- GitHub workflows parsed with `actionlint`: passed
-- Local UI screenshot smoke with Chromium: login, upload validation, role-scoped listings, delete modal, audit, users/areas screens verified; fixed manager/area checkbox rendering
-- PDF rendering of the three manuals: generated under `deliverables/` (Mermaid diagrams rendered to SVG)
-- Terraform plan/apply, public deployment, and GitHub Actions execution have **not** been verified here because AWS credentials and a configured Git remote are unavailable in this environment.
+- `pytest -q`: **85 passed** (PostgreSQL 16 + `moto` S3; authorization, authentication, file validation/access, audit immutability, user/area administration, and seed tests)
+- `ruff format --check application`, `ruff check application`, `bandit` (application code, tests excluded), `pip-audit --local`, `shellcheck -x scripts/*.sh`, `actionlint`, Terraform `fmt`/`init -backend=false`/`validate`, Compose config parsing, and Caddy validation passed; Caddy reports the documented advisory warning for the explicit `X-Forwarded-For` overwrite
+- Docker image build and local Compose runtime passed; Trivy reported no fixable HIGH/CRITICAL CVEs for `python:3.12.16-slim-bookworm`
+- GitHub Actions CI/CD and the full deployment succeeded on commit `db7be96` (run `52206766368`): checks, immutable ECR image push, S3 deployment-asset upload, OIDC role assumption, SSM rollout, and public smoke test
+- Public HTTPS verification passed: valid Let's Encrypt certificate through March 28, 2027, HTTP→HTTPS redirect, security headers, HSTS `max-age=3600`, and healthy database/web/proxy containers
+- Authenticated login checks passed for the administrator and standard demo accounts using the rotated credentials stored in SSM; the automated suite covers wrong-password, CSRF, and authorization behavior
+- Operational checks passed: CloudWatch log streams receive web/proxy events, all four CloudWatch alarms are `OK`, the latest S3 backup is present, and `restore-db.sh` restored that backup into a disposable database (`5` users, `3` areas) without touching the active database
+- Local UI screenshot smoke with Chromium verified login, upload validation, role-scoped listings, delete modal, audit, and users/areas screens
+- PDF rendering of the three manuals was regenerated under `deliverables/` after the deployment documentation update
+- The full manual role checklist in [docs/smoke-test-checklist.md](docs/smoke-test-checklist.md) remains available for ongoing acceptance and release-to-release verification; public-environment screenshots were not recaptured
 
 ## Documentation
 
@@ -245,7 +241,7 @@ Local verification performed in this repository:
 - No automatic file/audit purge or S3 object deletion; logical deletion and audit rows are retained indefinitely for the demo.
 - No malware scanning pipeline; file-type and content-signature validation only.
 - Caddy uses automatic HTTPS; a purchased domain is preferred. `sslip.io` is an explicitly temporary fallback enabled with `use_sslip_domain = true`, which derives the hostname from the Elastic IP in one Terraform apply.
-- HSTS stays disabled until HTTPS/certificate issuance is externally verified, then can be enabled through configuration.
+- HSTS stays disabled in Terraform templates until HTTPS/certificate issuance is externally verified, then can be enabled through host configuration; the verified demo host is enabled at `max-age=3600`.
 - CloudWatch alarms have no notification actions unless `alarm_actions` is supplied with an SNS topic ARN.
-- CI/CD workflows are defined in the repository but have not executed against a GitHub remote or AWS account in this environment.
-- The three manuals are delivered as Markdown and rendered PDFs in `deliverables/`; screenshots were captured from the local synthetic demo, not a public deployment. Refresh public-environment screenshots and PDFs after provisioning if desired; the temporary Playwright/Chromium render tooling is not a project dependency.
+- CI/CD workflows execute on `main` and were verified end-to-end against GitHub Actions, ECR, and the AWS demo account.
+- The three manuals are delivered as Markdown and rendered PDFs in `deliverables/`; screenshots were captured from the local synthetic demo, not a public deployment. Refresh public-environment screenshots if desired; the temporary Playwright/Chromium render tooling is not a project dependency.
