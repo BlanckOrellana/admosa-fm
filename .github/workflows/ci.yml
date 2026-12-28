@@ -15,7 +15,7 @@ concurrency:
 jobs:
   lint-test-build:
     name: Lint, test, build, and scan
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     services:
       postgres:
@@ -103,7 +103,7 @@ jobs:
     name: Deploy demo through GitHub OIDC, ECR, and SSM
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: lint-test-build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: demo
     permissions:
       contents: read
