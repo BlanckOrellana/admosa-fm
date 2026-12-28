@@ -53,7 +53,7 @@ application/                 Django project and tests
   core/                      Authorization policy, health, logging, middleware, seed command
   config/                    Settings: base, local, test, production
   templates/ static/         Django templates, HTMX partials, CSS/JS
-  Dockerfile                 Production image (Python 3.12.11, non-root UID 10001)
+  Dockerfile                 Production image (Python 3.12.16, non-root UID 10001)
   requirements*.txt          Pinned runtime and development dependencies
 deploy/                      Docker Compose, local/AWS overrides, Caddyfile, env example
 scripts/                     Host deployment, rollback, backup, restore, smoke scripts
@@ -71,7 +71,7 @@ admosa-project-documents/    Requirements, architecture proposal, ADR log, speci
 
 ### Prerequisites
 
-- Python 3.12 (pinned container runtime: `3.12.11`)
+- Python 3.12 (pinned container runtime: `3.12.16`)
 - PostgreSQL 16 (pinned container runtime: `16.4`)
 - Docker is optional for local unit/integration tests; it is required for container builds and Compose.
 - No AWS account is required for the automated test suite; S3 is mocked with `moto`.

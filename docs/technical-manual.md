@@ -5,7 +5,7 @@ Este manual describe la arquitectura implementada, el modelo de datos, el modelo
 ## 1. Alcance, supuestos y documentos fuente
 
 - Sistema: aplicación web de demostración de tenant único para gestión de archivos con alcance por rol y área.
-- Tiempo de ejecución: Django 5.2.20 sobre Python 3.12.11, PostgreSQL 16.4, Caddy 2.8.4, imagen de ejecución Docker Compose 2.29.7, Terraform 1.9.8 / proveedor AWS 5.82.2 para `us-east-2`.
+- Tiempo de ejecución: Django 5.2.20 sobre Python 3.12.16, PostgreSQL 16.4, Caddy 2.8.4, imagen de ejecución Docker Compose 2.29.7, Terraform 1.9.8 / proveedor AWS 5.82.2 para `us-east-2`.
 - Requisitos fuente: [requisitos](../admosa-project-documents/01-requirements.md), [propuesta de arquitectura](../admosa-project-documents/03-architecture-proposal.md), [registro de ADR](../admosa-project-documents/04-architecture-decision-log.md) y [especificación de la aplicación](../admosa-project-documents/05-application-specification.md).
 - Procedimientos operativos: [guía de operaciones](operations.md). Pasos de aceptación basados en roles: [lista de verificación de humo](smoke-test-checklist.md).
 
@@ -36,7 +36,7 @@ Supuestos confirmados en la implementación:
 | Limitación de inicio de sesión | django-axes 9.1.1 sobre modelo de caché/sesión respaldado por base de datos | Bloqueo por correo normalizado + IP de cliente, 5 fallos / periodo de enfriamiento de 15 minutos, HTTP 429 |
 | Cliente AWS | boto3 1.45.8 | Operaciones privadas de S3 con credenciales del rol de instancia |
 | Infraestructura | Terraform con `hashicorp/aws` 5.82.2 | VPC, EC2, EIP, S3, ECR, IAM, OIDC, CloudWatch y SSM reproducibles |
-| Contenedores | Imagen Docker Python 3.12.11, UID 10001; Compose | Empaquetado reproducible y orquestación en un solo host |
+| Contenedores | Imagen Docker Python 3.12.16, UID 10001; Compose | Empaquetado reproducible y orquestación en un solo host |
 | CI/CD | GitHub Actions, OIDC, ECR, S3, SSM | Sin claves de nube estáticas; despliegue solo desde main después de verificaciones/pruebas/compilación/análisis |
 
 ## 3. Diagramas de arquitectura
@@ -450,7 +450,7 @@ Compose local usa [deploy/.env.example](../deploy/.env.example) con secretos de 
 
 Las instrucciones de configuración de pruebas local y servidor de desarrollo están en [README](../README.md#local-setup). Resumen:
 
-1. Instale un entorno compatible con Python 3.12.11 y PostgreSQL 16; `pip install -r application/requirements-dev.txt`; configure variables de entorno de PostgreSQL y `DJANGO_SETTINGS_MODULE=config.settings.test`; desde `application/`, ejecute `pytest -q`.
+1. Instale un entorno compatible con Python 3.12.16 y PostgreSQL 16; `pip install -r application/requirements-dev.txt`; configure variables de entorno de PostgreSQL y `DJANGO_SETTINGS_MODULE=config.settings.test`; desde `application/`, ejecute `pytest -q`.
 2. Compile la imagen con `docker build -f application/Dockerfile -t admosa-web:local .`; plantillas Compose en `deploy/`; entorno local mediante `deploy/.env` (nunca se compromete).
 3. AWS: inicialice el estado remoto (Terraform 1.9.8), configure el registro A de DNS, aplique `infrastructure/environments/demo`, cree los cuatro valores SSM SecureString, configure OIDC/variables de entorno de GitHub, fusione a `main`; la canalización compila/analiza/envía la imagen inmutable, despliega vía SSM con respaldo previo y migraciones/siembra, y ejecuta la prueba de humo.
 4. Mantenga disponible el entorno público de prueba durante la evaluación; no ejecute `terraform destroy` hasta que se autorice explícitamente. No se ha verificado ningún entorno público ni despliegue de AWS desde este espacio de trabajo.
